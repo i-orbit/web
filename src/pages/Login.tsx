@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import SliderCaptcha, { type CaptchaAnswer } from '@/components/SliderCaptcha';
+import CaptchaModal from '@/components/CaptchaModal';
+import type { CaptchaAnswer } from '@/components/SliderCaptcha';
 import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
 import { beginAuthorization, consumeReturnTo, isAuthenticated } from '@/services/oauth';
 import loginBg from '@/assets/images/login3.jpg';
@@ -17,7 +18,7 @@ export default function Login() {
   const [loginName, setLoginName] = useState('');
   const [password, setPassword] = useState('');
   const [captchaAnswer, setCaptchaAnswer] = useState<CaptchaAnswer | null>(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
+  const [captchaOpen, setCaptchaOpen] = useState(false);
   const [forceReplacement, setForceReplacement] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -34,6 +35,23 @@ export default function Login() {
     }
   }, [navigate]);
 
+  const openCaptcha = useCallback(() => {
+    if (loading) {
+      return;
+    }
+    setCaptchaAnswer(null);
+    setCaptchaOpen(true);
+  }, [loading]);
+
+  const closeCaptcha = useCallback(() => {
+    setCaptchaOpen(false);
+  }, []);
+
+  const handleCaptchaVerified = useCallback((answer: CaptchaAnswer) => {
+    setCaptchaAnswer(answer);
+    setCaptchaOpen(false);
+  }, []);
+
   function validate(): FormErrors {
     const errs: FormErrors = {};
     if (!loginName.trim()) {
@@ -48,7 +66,7 @@ export default function Login() {
   function handleLoginFailure(error: unknown) {
     const refreshCaptcha = () => {
       setCaptchaAnswer(null);
-      setCaptchaKey((key) => key + 1);
+      setCaptchaOpen(false);
     };
 
     if (error instanceof SessionConflictError) {
@@ -82,7 +100,8 @@ export default function Login() {
       return;
     }
     if (!captchaAnswer) {
-      setServerError('请先拖动滑块完成拼图验证');
+      setServerError('');
+      openCaptcha();
       return;
     }
     setErrors({});
@@ -259,8 +278,47 @@ export default function Login() {
 
                 {/* Captcha */}
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">安全验证</label>
-                  <SliderCaptcha key={captchaKey} onChange={setCaptchaAnswer} disabled={loading} />
+                  <span className="mb-2 block text-sm font-medium text-gray-700">安全验证</span>
+                  <button
+                    type="button"
+                    onClick={openCaptcha}
+                    disabled={loading}
+                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
+                      captchaAnswer
+                        ? 'border-emerald-200 bg-emerald-50/60 text-emerald-700'
+                        : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      {captchaAnswer ? (
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                          />
+                        </svg>
+                      ) : (
+                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                          />
+                        </svg>
+                      )}
+                      {captchaAnswer ? '验证完成' : '点击完成滑块验证'}
+                    </span>
+                    <span
+                      className={`text-xs font-medium ${
+                        captchaAnswer ? 'text-emerald-600' : 'text-indigo-600'
+                      }`}
+                    >
+                      {captchaAnswer ? '重新验证' : '去验证'}
+                    </span>
+                  </button>
                 </div>
 
                 {/* Submit */}
@@ -296,6 +354,7 @@ export default function Login() {
             </div>
           </div>
         </div>
+        <CaptchaModal open={captchaOpen} onClose={closeCaptcha} onVerified={handleCaptchaVerified} />
       </div>
   );
 }
