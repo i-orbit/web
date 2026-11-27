@@ -35,6 +35,7 @@ pipeline {
                     # 在 Docker 构建上下文内执行 npm ci / lint / test，
                     # 避免工作区 bind mount 在 DinD 场景下为空
                     docker build \
+                        --network=host \
                         --platform linux/amd64 \
                         -f ci/Dockerfile.verify \
                         -t orbit/${SERVICE_NAME}:verify \
@@ -47,6 +48,7 @@ pipeline {
             steps {
                 sh """
                     docker build \
+                        --network=host \
                         --platform linux/amd64 \
                         -f ci/Dockerfile \
                         -t orbit/${env.SERVICE_NAME}:${params.VERSION} \
