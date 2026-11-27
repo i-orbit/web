@@ -23,13 +23,22 @@ pipeline {
                 sh '''#!/bin/bash
                     set -euo pipefail
 
-                    docker run --rm \
-                        -v "$PWD":/app \
-                        -v orbit-web-node-modules:/app/node_modules \
-                        -w /app \
-                        -e CI=true \
-                        node:24-alpine \
-                        sh -c "npm ci --no-audit --no-fund && npm run lint && npm test"
+                    # 防止 Jenkins 任务不是从 web 仓库根目录检出
+                    if [ ! -f package.json ] || [ ! -f package-lock.json ]; then
+                        echo "ERROR: package.json / package-lock.json not found in $PWD"
+                        echo "请确认 Jenkins 任务从 web 仓库根目录检出，脚本路径为 ci/Jenkinsfile"
+                        pwd
+                        ls -la
+                        exit 1
+                    fi
+
+                    # 在 Docker 构建上下文内执行 npm ci / lint / test，
+                    # 避免工作区 bind mount 在 DinD 场景下为空
+                    docker build \
+                        --platform linux/amd64 \
+                        -f ci/Dockerfile.verify \
+                        -t orbit/${SERVICE_NAME}:verify \
+                        .
                 '''
             }
         }
