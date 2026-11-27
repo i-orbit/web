@@ -15,8 +15,6 @@ pipeline {
 
     environment {
         SERVICE_NAME = 'web'
-        // 与 ci/k8s/kustomization.yaml 中的镜像地址保持一致
-        HARBOR       = '192.168.26.180'
     }
 
     stages {
