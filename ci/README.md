@@ -18,7 +18,7 @@ ci/
 
 - 构建节点已安装 `docker`、`kubectl`、`kustomize`
 - Harbor 凭据 ID：`harbor-credentials`
-- 镜像仓库地址：`HARBOR`（流水线中默认 `192.168.26.180`，与 `ci/k8s/kustomization.yaml` 保持一致）
+- 镜像仓库地址：Jenkins 全局环境变量 `HARBOR`（与 `authorization` 等模块流水线保持一致，需与 `ci/k8s/kustomization.yaml` 中的镜像地址匹配）
 - K8s 命名空间：`orbit`
 - 镜像拉取密钥：`harbor-secret`
 
