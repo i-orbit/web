@@ -1,3 +1,5 @@
+import { sha256Bytes } from '@/utils/sha256';
+
 const AUTHORIZATION_URL = (import.meta.env.VITE_AUTHORIZATION_URL || '/authorization').replace(/\/+$/, '');
 
 export const AUTHORIZATION_BASE_URL = AUTHORIZATION_URL;
@@ -66,16 +68,42 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function randomBase64Url(byteLength: number): string {
-  return toBase64Url(crypto.getRandomValues(new Uint8Array(byteLength)));
+function randomBytes(byteLength: number): Uint8Array {
+  const bytes = new Uint8Array(byteLength);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+    return bytes;
+  }
+  // 极端环境（无 window.crypto）下的兜底；现代浏览器在 HTTP 下同样支持 getRandomValues
+  for (let i = 0; i < byteLength; i += 1) {
+    bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return bytes;
 }
 
+function randomBase64Url(byteLength: number): string {
+  return toBase64Url(randomBytes(byteLength));
+}
+
+let fallbackWarned = false;
+
 async function sha256Base64Url(value: string): Promise<string> {
-  if (!crypto.subtle) {
-    throw new Error('当前环境不支持 Web Crypto API，请使用 HTTPS 或 localhost 访问系统');
+  const bytes = new TextEncoder().encode(value);
+
+  if (typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined') {
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return toBase64Url(new Uint8Array(digest));
+    } catch {
+      // 部分环境暴露 crypto.subtle 但实际不可用，继续走纯 JS 降级
+    }
   }
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return toBase64Url(new Uint8Array(digest));
+
+  if (!fallbackWarned) {
+    fallbackWarned = true;
+    console.warn('[orbit] Web Crypto API 不可用，PKCE 使用内置 SHA-256 降级实现');
+  }
+  return toBase64Url(sha256Bytes(bytes));
 }
 
 function buildAuthorizationUrl(state: string, codeChallenge: string): string {
