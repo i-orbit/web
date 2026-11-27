@@ -6,8 +6,8 @@ metadata:
   labels:
     app: web
 spec:
-  replicas: 2
-  revisionHistoryLimit: 1
+  replicas: 1
+  revisionHistoryLimit: 0
   selector:
     matchLabels:
       app: web
