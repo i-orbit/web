@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.idea
+.DS_Store
+*.tsbuildinfo
+.env.local
+.env.*.local
+npm-debug.log*

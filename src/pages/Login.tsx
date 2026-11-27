@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { loginWithConflictRetry } from '@/services/auth';
+import SliderCaptcha, { type CaptchaAnswer } from '@/components/SliderCaptcha';
+import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
+import { beginAuthorization, consumeReturnTo, isAuthenticated } from '@/services/oauth';
 import loginBg from '@/assets/images/login3.jpg';
 import logo from '@/assets/images/logo.png';
 
@@ -14,11 +16,23 @@ export default function Login() {
 
   const [loginName, setLoginName] = useState('');
   const [password, setPassword] = useState('');
-  const [captcha, setCaptcha] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [captchaAnswer, setCaptchaAnswer] = useState<CaptchaAnswer | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const [forceReplacement, setForceReplacement] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState('');
+  const checkedAuthentication = useRef(false);
+
+  useEffect(() => {
+    if (checkedAuthentication.current) {
+      return;
+    }
+    checkedAuthentication.current = true;
+    if (isAuthenticated()) {
+      navigate(consumeReturnTo('/'), { replace: true });
+    }
+  }, [navigate]);
 
   function validate(): FormErrors {
     const errs: FormErrors = {};
@@ -31,6 +45,33 @@ export default function Login() {
     return errs;
   }
 
+  function handleLoginFailure(error: unknown) {
+    const refreshCaptcha = () => {
+      setCaptchaAnswer(null);
+      setCaptchaKey((key) => key + 1);
+    };
+
+    if (error instanceof SessionConflictError) {
+      const confirmed = window.confirm('该账号已在其他地方登录，是否强制登录？');
+      refreshCaptcha();
+      if (confirmed) {
+        setForceReplacement(true);
+        setServerError('请重新完成滑块验证，然后再次点击登录以强制替换原会话');
+      } else {
+        setForceReplacement(false);
+        setServerError(error.message);
+      }
+      return;
+    }
+
+    refreshCaptcha();
+    if (error instanceof CaptchaInvalidError) {
+      setServerError('验证失败，请重新完成拼图验证');
+      return;
+    }
+    setServerError(error instanceof Error ? error.message : '登录失败，请重试');
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setServerError('');
@@ -40,22 +81,31 @@ export default function Login() {
       setErrors(errs);
       return;
     }
+    if (!captchaAnswer) {
+      setServerError('请先拖动滑块完成拼图验证');
+      return;
+    }
     setErrors({});
 
     setLoading(true);
     try {
-      await loginWithConflictRetry({
-        loginName: loginName.trim(),
+      await login({
+        username: loginName.trim(),
         password,
-        platform: 'WEB',
-        forcedReplacement: 0,
-        rememberMe: rememberMe ? 1 : 0,
+        captchaId: captchaAnswer.id,
+        captchaX: captchaAnswer.x,
+        forcedReplacement: forceReplacement,
       });
-      navigate('/', { replace: true });
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } }; message?: string };
-      setServerError(err?.response?.data?.message || err?.message || '登录失败，请重试');
-    } finally {
+      handleLoginFailure(error);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await beginAuthorization();
+    } catch (error: unknown) {
+      setServerError(error instanceof Error ? error.message : '无法发起认证');
       setLoading(false);
     }
   }
@@ -209,57 +259,8 @@ export default function Login() {
 
                 {/* Captcha */}
                 <div>
-                  <label htmlFor="captcha" className="mb-2 block text-sm font-medium text-gray-700">
-                    验证码
-                  </label>
-                  <div className="flex gap-3">
-                    <div className="relative flex-1">
-                      <svg
-                          className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                      >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                        />
-                      </svg>
-                      <input
-                          id="captcha"
-                          type="text"
-                          value={captcha}
-                          onChange={(e) => setCaptcha(e.target.value)}
-                          className={`${inputClass('loginName')} pl-11`}
-                          placeholder="请输入验证码"
-                          maxLength={6}
-                      />
-                    </div>
-                    <div className="flex h-[46px] w-[120px] items-center justify-center rounded-xl border border-dashed border-gray-200 bg-gray-50 text-xs text-gray-400">
-                      验证码图片
-                    </div>
-                    <button
-                        type="button"
-                        className="shrink-0 text-sm font-medium text-indigo-600 transition-colors hover:text-indigo-500 cursor-pointer"
-                    >
-                      刷新
-                    </button>
-                  </div>
-                </div>
-
-                {/* Remember me */}
-                <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2.5 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="h-4 w-4 rounded-md border-gray-300 text-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-0"
-                    />
-                    <span className="text-sm text-gray-600">记住我</span>
-                  </label>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">安全验证</label>
+                  <SliderCaptcha key={captchaKey} onChange={setCaptchaAnswer} disabled={loading} />
                 </div>
 
                 {/* Submit */}
