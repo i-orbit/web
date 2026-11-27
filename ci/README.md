@@ -6,6 +6,7 @@
 ci/
 ├── Jenkinsfile          # 构建、推送 Harbor、部署 K8s
 ├── Dockerfile           # Node 构建 + Nginx 运行
+├── Dockerfile.verify    # CI 校验镜像（npm ci + lint + test）
 ├── nginx.conf           # SPA 静态资源 + /healthz
 └── k8s/
     ├── deployment.yaml
@@ -24,7 +25,7 @@ ci/
 
 ## 流水线步骤
 
-1. **Verify Frontend**：在 `node:24-alpine` 容器中执行 `npm ci`、`npm run lint`、`npm test`
+1. **Verify Frontend**：通过 `ci/Dockerfile.verify` 构建校验镜像，在镜像内执行 `npm ci`、`npm run lint`、`npm test`
 2. **Build Docker Image**：多阶段构建（Node 构建 `dist`，Nginx 运行）
 3. **Push Harbor**：推送 `${VERSION}` 和 `latest`
 4. **Deploy Kubernetes**：`kustomize edit set image` + `kubectl apply -k` + 重建 Pod
@@ -61,11 +62,32 @@ ci/
 
 同理，如果不想依赖统一网关的 `/authorization` 路由，可以放开 nginx 里注释的 `/authorization/` 反向代理；注意保留 `X-Forwarded-Proto`，授权服务器会用它决定登录 Cookie 是否加 `Secure`。
 
+## 常见问题：npm ci 提示找不到 package-lock.json
+
+`web/package-lock.json` 已提交且 `lockfileVersion: 3`。出现该错误通常不是文件缺失，而是
+`npm ci` 运行时所在目录/容器工作区不对：
+
+1. Jenkins 任务必须是 **Pipeline script from SCM**，仓库选 `web`，Script Path 为 `ci/Jenkinsfile`，
+   工作区根目录就是 `web` 仓库根目录。
+2. 不要从父级 `orbit` 目录执行流水线或 `docker build`。
+3. 手动构建也必须在 `web` 目录执行：`docker build -f ci/Dockerfile .`。
+4. Verify 阶段已改为通过 `ci/Dockerfile.verify` 在 Docker 构建上下文内执行，
+   不再依赖 `-v "$PWD":/app` 的 bind mount；同时增加了工作区预检。
+
+如仍失败，Verify 阶段会打印当前目录和文件列表，可据此确认 Jenkins 检出路径。
+
 ## 手动构建
 
 ```bash
 cd web
 docker build --platform linux/amd64 -f ci/Dockerfile -t orbit/web:0.0.1 .
+```
+
+手动校验（lint + test）：
+
+```bash
+cd web
+docker build -f ci/Dockerfile.verify -t orbit/web:verify .
 ```
 
 ## 手动部署

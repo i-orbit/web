@@ -1,0 +1,11 @@
+# CI 校验镜像：在 Docker 构建上下文内执行 npm ci / lint / test，
+# 避免 Jenkins 工作区 bind mount 在 DinD 场景下为空导致 npm ci 找不到 package-lock.json。
+FROM node:24-alpine
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+RUN npm run lint && npm test
