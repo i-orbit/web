@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
+import { logout } from '@/services/auth';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: '📊' },
@@ -53,6 +54,13 @@ export default function BasicLayout() {
           <h2 className="text-lg font-semibold text-gray-800">Orbit Admin</h2>
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-500">admin</span>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="cursor-pointer rounded-md px-3 py-1.5 text-sm text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700"
+            >
+              退出登录
+            </button>
           </div>
         </header>
 

@@ -3,6 +3,7 @@ import App from '@/App';
 import BasicLayout from '@/layouts/BasicLayout';
 import Dashboard from '@/pages/Dashboard';
 import Login from '@/pages/Login';
+import AuthGuard from '@/router/AuthGuard';
 
 export const router = createBrowserRouter([
   {
@@ -11,14 +12,19 @@ export const router = createBrowserRouter([
   },
   {
     path: '/',
-    element: <App />,
+    element: <AuthGuard />,
     children: [
       {
-        element: <BasicLayout />,
+        element: <App />,
         children: [
           {
-            index: true,
-            element: <Dashboard />,
+            element: <BasicLayout />,
+            children: [
+              {
+                index: true,
+                element: <Dashboard />,
+              },
+            ],
           },
         ],
       },
