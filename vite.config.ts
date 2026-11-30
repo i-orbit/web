@@ -7,6 +7,8 @@ import path from 'node:path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  // 业务服务统一走网关前缀，默认复用授权服务器所在的网关地址
+  const gatewayTarget = env.VITE_AUTHORIZATION_PROXY_TARGET || 'http://localhost:8080';
 
   return {
     plugins: [react(), tailwindcss()],
@@ -23,6 +25,15 @@ export default defineConfig(({ mode }) => {
         // 开发环境把授权服务器代理到当前 origin，保证登录 Cookie 是同源 Cookie
         '/authorization': {
           target: env.VITE_AUTHORIZATION_PROXY_TARGET || 'http://localhost:30703',
+          changeOrigin: true,
+        },
+        // 业务服务按网关前缀代理：/iam/** 和 /core/** 由统一网关转发到对应服务
+        '/iam': {
+          target: env.VITE_IAM_PROXY_TARGET || gatewayTarget,
+          changeOrigin: true,
+        },
+        '/core': {
+          target: env.VITE_CORE_PROXY_TARGET || gatewayTarget,
           changeOrigin: true,
         },
       },

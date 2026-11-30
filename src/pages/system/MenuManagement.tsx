@@ -1,0 +1,769 @@
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
+import Modal from '@/components/Modal';
+import {
+  Field,
+  StatusBadge,
+  buttonLinkClassName,
+  buttonPrimaryClassName,
+  buttonSecondaryClassName,
+  inputClassName,
+} from '@/components/FormField';
+import { menuApi } from '@/services/menu';
+import { getErrorMessage } from '@/services/request';
+import { roleApi } from '@/services/role';
+import { useMenuStore } from '@/stores/menu';
+import type { MenuNode, MenuPayload, MenuScope } from '@/types/menu';
+import type { Role } from '@/types/role';
+
+interface MenuFormState {
+  parentId: string;
+  code: string;
+  name: string;
+  path: string;
+  component: string;
+  icon: string;
+  moduleCode: string;
+  visible: number;
+  status: number;
+  showOrder: number;
+}
+
+const EMPTY_MENU_FORM: MenuFormState = {
+  parentId: '',
+  code: '',
+  name: '',
+  path: '',
+  component: '',
+  icon: '',
+  moduleCode: '',
+  visible: 1,
+  status: 1,
+  showOrder: 0,
+};
+
+function collectIds(node: MenuNode): string[] {
+  return [node.id, ...node.children.flatMap(collectIds)];
+}
+
+function flattenOptions(nodes: MenuNode[], depth = 0): Array<{ id: string; label: string }> {
+  return nodes.flatMap((node) => [
+    { id: node.id, label: `${'— '.repeat(depth)}${node.name}` },
+    ...flattenOptions(node.children, depth + 1),
+  ]);
+}
+
+function isBuiltInMenu(node: MenuNode): boolean {
+  return node.type === 'ADMIN' && node.code === 'ADMIN_MENU';
+}
+
+function MenuCheckboxTree({
+  nodes,
+  checkedIds,
+  onToggle,
+  depth = 0,
+}: {
+  nodes: MenuNode[];
+  checkedIds: Set<string>;
+  onToggle: (node: MenuNode) => void;
+  depth?: number;
+}) {
+  return (
+    <>
+      {nodes.map((node) => (
+        <div key={node.id}>
+          <label
+            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm text-gray-700 hover:bg-gray-50"
+            style={{ paddingLeft: `${8 + depth * 18}px` }}
+          >
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-indigo-600"
+              checked={checkedIds.has(node.id)}
+              onChange={() => onToggle(node)}
+            />
+            <span>{node.icon}</span>
+            <span>{node.name}</span>
+            <span className="font-mono text-xs text-gray-400">{node.code}</span>
+          </label>
+          {node.children.length > 0 && (
+            <MenuCheckboxTree
+              nodes={node.children}
+              checkedIds={checkedIds}
+              onToggle={onToggle}
+              depth={depth + 1}
+            />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function MenuRows({
+  nodes,
+  depth,
+  moduleNames,
+  onEdit,
+  onDelete,
+  onToggleStatus,
+}: {
+  nodes: MenuNode[];
+  depth: number;
+  moduleNames: Map<string, string>;
+  onEdit: (node: MenuNode) => void;
+  onDelete: (node: MenuNode) => void;
+  onToggleStatus: (node: MenuNode) => void;
+}) {
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  return (
+    <>
+      {nodes.map((node) => (
+        <Fragment key={node.id}>
+          <tr className="border-t border-gray-100 hover:bg-gray-50">
+            <td className="px-4 py-3">
+              <div className="flex items-center gap-1" style={{ paddingLeft: `${depth * 20}px` }}>
+                {node.children.length > 0 ? (
+                  <button
+                    type="button"
+                    className="w-4 cursor-pointer text-xs text-gray-400"
+                    onClick={() =>
+                      setCollapsed((current) => ({ ...current, [node.id]: !current[node.id] }))
+                    }
+                  >
+                    {collapsed[node.id] ? '▸' : '▾'}
+                  </button>
+                ) : (
+                  <span className="w-4" />
+                )}
+                <span>{node.icon}</span>
+                <span className="font-medium text-gray-900">{node.name}</span>
+              </div>
+            </td>
+            <td className="px-4 py-3 font-mono text-xs text-gray-600">{node.code}</td>
+            <td className="px-4 py-3 text-gray-500">
+              {node.moduleCode ? moduleNames.get(node.moduleCode) || node.moduleCode : '—'}
+            </td>
+            <td className="px-4 py-3 font-mono text-xs text-gray-500">{node.path || '—'}</td>
+            <td className="px-4 py-3">
+              <StatusBadge status={node.status} />
+            </td>
+            <td className="px-4 py-3 text-gray-500">{node.visible === 1 ? '显示' : '隐藏'}</td>
+            <td className="px-4 py-3 text-gray-500">{node.showOrder}</td>
+            <td className="px-4 py-3 text-right">
+              <button type="button" className={buttonLinkClassName} onClick={() => onEdit(node)}>
+                编辑
+              </button>
+              <button
+                type="button"
+                className={`${buttonLinkClassName} ml-3`}
+                onClick={() => onToggleStatus(node)}
+              >
+                {node.status === 1 ? '禁用' : '启用'}
+              </button>
+              <button
+                type="button"
+                className={`${buttonLinkClassName} ml-3 text-red-600 hover:text-red-500`}
+                disabled={isBuiltInMenu(node)}
+                title={isBuiltInMenu(node) ? '内置菜单不允许删除' : undefined}
+                onClick={() => onDelete(node)}
+              >
+                删除
+              </button>
+            </td>
+          </tr>
+          {!collapsed[node.id] && node.children.length > 0 && (
+            <MenuRows
+              nodes={node.children}
+              depth={depth + 1}
+              moduleNames={moduleNames}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onToggleStatus={onToggleStatus}
+            />
+          )}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+export default function MenuManagement() {
+  const [scope, setScope] = useState<MenuScope | null>(null);
+  const [scopeError, setScopeError] = useState('');
+  const [tree, setTree] = useState<MenuNode[]>([]);
+  const [allTree, setAllTree] = useState<MenuNode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [keywordInput, setKeywordInput] = useState('');
+  const [moduleInput, setModuleInput] = useState('');
+  const [query, setQuery] = useState({ keywords: '', moduleCode: '' });
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<MenuNode | null>(null);
+  const [form, setForm] = useState<MenuFormState>(EMPTY_MENU_FORM);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [roleId, setRoleId] = useState('');
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+  const [roleLoading, setRoleLoading] = useState(false);
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleError, setRoleError] = useState('');
+  const [roleMessage, setRoleMessage] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await menuApi.scope();
+        if (cancelled) {
+          return;
+        }
+        setScope(result);
+        const [rolePage, fullTree] = await Promise.all([
+          result.scope === 'NORMAL' ? roleApi.pagination() : Promise.resolve(null),
+          menuApi.tree(),
+        ]);
+        if (cancelled) {
+          return;
+        }
+        setAllTree(fullTree);
+        if (rolePage) {
+          setRoles(rolePage.elements);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setScopeError(getErrorMessage(err));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadTree = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      setTree(
+        await menuApi.tree({
+          keywords: query.keywords || undefined,
+          moduleCode: query.moduleCode || undefined,
+        }),
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  useEffect(() => {
+    void loadTree();
+  }, [loadTree]);
+
+  const moduleNames = useMemo(
+    () => new Map((scope?.modules ?? []).map((item) => [item.code, item.name])),
+    [scope],
+  );
+
+  const parentOptions = useMemo(() => {
+    const excluded = editing ? new Set(collectIds(editing)) : new Set<string>();
+    return flattenOptions(allTree).filter((option) => !excluded.has(option.id));
+  }, [allTree, editing]);
+
+  async function refreshAfterChange() {
+    const [filtered, full] = await Promise.all([
+      menuApi.tree({
+        keywords: query.keywords || undefined,
+        moduleCode: query.moduleCode || undefined,
+      }),
+      menuApi.tree(),
+    ]);
+    setTree(filtered);
+    setAllTree(full);
+    await useMenuStore.getState().load(true);
+  }
+
+  function applyQuery(event: FormEvent) {
+    event.preventDefault();
+    setQuery({ keywords: keywordInput.trim(), moduleCode: moduleInput });
+  }
+
+  function openCreate() {
+    setEditing(null);
+    setForm({
+      ...EMPTY_MENU_FORM,
+      moduleCode:
+        scope?.scope === 'NORMAL' && scope.modules.length === 1 ? scope.modules[0].code : '',
+    });
+    setFormError('');
+    setFormOpen(true);
+  }
+
+  function openEdit(node: MenuNode) {
+    setEditing(node);
+    setForm({
+      parentId: node.parentId || '',
+      code: node.code,
+      name: node.name,
+      path: node.path || '',
+      component: node.component || '',
+      icon: node.icon || '',
+      moduleCode: node.moduleCode || '',
+      visible: node.visible,
+      status: node.status,
+      showOrder: node.showOrder,
+    });
+    setFormError('');
+    setFormOpen(true);
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!form.code.trim() || !form.name.trim()) {
+      setFormError('菜单编码和菜单名称不能为空');
+      return;
+    }
+    if (scope?.scope === 'NORMAL' && !form.moduleCode) {
+      setFormError('正常菜单必须选择功能模块');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      const payload: MenuPayload = {
+        id: editing?.id,
+        parentId: form.parentId || null,
+        type: scope?.scope,
+        code: form.code.trim(),
+        name: form.name.trim(),
+        path: form.path.trim() || undefined,
+        component: form.component.trim() || undefined,
+        icon: form.icon.trim() || undefined,
+        moduleCode: scope?.scope === 'NORMAL' ? form.moduleCode || null : null,
+        visible: form.visible,
+        status: form.status,
+        showOrder: form.showOrder,
+      };
+      if (editing) {
+        await menuApi.update(payload);
+      } else {
+        await menuApi.create(payload);
+      }
+      setFormOpen(false);
+      await refreshAfterChange();
+    } catch (err) {
+      setFormError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(node: MenuNode) {
+    if (!window.confirm(`确认删除菜单「${node.name}」？存在子菜单时无法删除。`)) {
+      return;
+    }
+    try {
+      await menuApi.remove(node.id);
+      await refreshAfterChange();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  }
+
+  async function handleToggleStatus(node: MenuNode) {
+    try {
+      await menuApi.updateStatus(node.id, node.status === 1 ? 0 : 1);
+      await refreshAfterChange();
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
+  }
+
+  function openRoleModal() {
+    setRoleModalOpen(true);
+    setRoleId('');
+    setCheckedIds(new Set());
+    setRoleError('');
+    setRoleMessage('');
+  }
+
+  async function handleRoleSelect(id: string) {
+    setRoleId(id);
+    setRoleError('');
+    setRoleMessage('');
+    setCheckedIds(new Set());
+    if (!id) {
+      return;
+    }
+    setRoleLoading(true);
+    try {
+      setCheckedIds(new Set(await menuApi.roleMenuIds(id)));
+    } catch (err) {
+      setRoleError(getErrorMessage(err));
+    } finally {
+      setRoleLoading(false);
+    }
+  }
+
+  function toggleMenuCheck(node: MenuNode) {
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      const ids = collectIds(node);
+      if (current.has(node.id)) {
+        ids.forEach((id) => next.delete(id));
+      } else {
+        ids.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  }
+
+  async function saveRoleMenus() {
+    if (!roleId) {
+      setRoleError('请先选择角色');
+      return;
+    }
+    setRoleSaving(true);
+    setRoleError('');
+    setRoleMessage('');
+    try {
+      const ids = new Set(checkedIds);
+      const parentById = new Map<string, string | null>();
+      const walk = (nodes: MenuNode[]) => {
+        nodes.forEach((node) => {
+          parentById.set(node.id, node.parentId);
+          walk(node.children);
+        });
+      };
+      walk(allTree);
+      Array.from(ids).forEach((id) => {
+        let parentId = parentById.get(id) || null;
+        while (parentId) {
+          ids.add(parentId);
+          parentId = parentById.get(parentId) || null;
+        }
+      });
+      const saved = await menuApi.updateRoleMenus(roleId, Array.from(ids));
+      setCheckedIds(new Set(saved));
+      setRoleMessage('保存成功');
+      await useMenuStore.getState().load(true);
+    } catch (err) {
+      setRoleError(getErrorMessage(err));
+    } finally {
+      setRoleSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">菜单管理</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {scope?.scope === 'ADMIN'
+              ? '后台管理菜单仅超级管理员可见，用于基础配置功能。'
+              : scope?.scope === 'NORMAL'
+                ? `正常菜单按租户隔离，当前租户：${scope.tenantId || '—'}。`
+                : '正在加载菜单范围...'}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {scope?.scope === 'NORMAL' && (
+            <button type="button" className={buttonSecondaryClassName} onClick={openRoleModal}>
+              角色菜单授权
+            </button>
+          )}
+          <button
+            type="button"
+            className={buttonPrimaryClassName}
+            onClick={openCreate}
+            disabled={!scope}
+          >
+            新建菜单
+          </button>
+        </div>
+      </div>
+
+      <form className="mb-4 flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
+        <input
+          className={`${inputClassName} max-w-xs`}
+          placeholder="搜索名称 / 编码 / 路由"
+          value={keywordInput}
+          onChange={(event) => setKeywordInput(event.target.value)}
+        />
+        {scope?.scope === 'NORMAL' && (
+          <select
+            className={`${inputClassName} max-w-[200px]`}
+            value={moduleInput}
+            onChange={(event) => setModuleInput(event.target.value)}
+          >
+            <option value="">全部功能模块</option>
+            {scope.modules.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="submit" className={buttonSecondaryClassName}>
+          查询
+        </button>
+      </form>
+
+      {(error || scopeError) && (
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          {error || scopeError}
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th className="px-4 py-3">菜单</th>
+              <th className="px-4 py-3">编码</th>
+              <th className="px-4 py-3">功能模块</th>
+              <th className="px-4 py-3">路由</th>
+              <th className="px-4 py-3">状态</th>
+              <th className="px-4 py-3">显示</th>
+              <th className="px-4 py-3">排序</th>
+              <th className="px-4 py-3 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <MenuRows
+              nodes={tree}
+              depth={0}
+              moduleNames={moduleNames}
+              onEdit={openEdit}
+              onDelete={(node) => void handleDelete(node)}
+              onToggleStatus={(node) => void handleToggleStatus(node)}
+            />
+            {!loading && tree.length === 0 && (
+              <tr>
+                <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                  暂无菜单
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        {loading && <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>}
+      </div>
+
+      <Modal
+        open={formOpen}
+        title={editing ? '编辑菜单' : '新建菜单'}
+        description={scope?.scope === 'ADMIN' ? '后台管理菜单' : '正常菜单'}
+        width="lg"
+        onClose={() => setFormOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className={buttonSecondaryClassName}
+              onClick={() => setFormOpen(false)}
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              form="menu-form"
+              className={buttonPrimaryClassName}
+              disabled={saving}
+            >
+              {saving ? '保存中...' : '保存'}
+            </button>
+          </>
+        }
+      >
+        <form id="menu-form" className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="菜单编码" required>
+              <input
+                className={inputClassName}
+                value={form.code}
+                onChange={(event) => setForm({ ...form, code: event.target.value })}
+              />
+            </Field>
+            <Field label="菜单名称" required>
+              <input
+                className={inputClassName}
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="父级菜单">
+              <select
+                className={inputClassName}
+                value={form.parentId}
+                onChange={(event) => setForm({ ...form, parentId: event.target.value })}
+              >
+                <option value="">无（根菜单）</option>
+                {parentOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {scope?.scope === 'NORMAL' ? (
+              <Field label="功能模块" required hint="租户需已开通该模块">
+                <select
+                  className={inputClassName}
+                  value={form.moduleCode}
+                  onChange={(event) => setForm({ ...form, moduleCode: event.target.value })}
+                >
+                  <option value="">请选择功能模块</option>
+                  {scope.modules.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.name}（{item.code}）
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              <Field label="菜单类型">
+                <input className={inputClassName} value="后台管理菜单" disabled />
+              </Field>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="前端路由">
+              <input
+                className={inputClassName}
+                placeholder="/system/modules"
+                value={form.path}
+                onChange={(event) => setForm({ ...form, path: event.target.value })}
+              />
+            </Field>
+            <Field label="前端组件">
+              <input
+                className={inputClassName}
+                value={form.component}
+                onChange={(event) => setForm({ ...form, component: event.target.value })}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="图标">
+              <input
+                className={inputClassName}
+                placeholder="🧩"
+                value={form.icon}
+                onChange={(event) => setForm({ ...form, icon: event.target.value })}
+              />
+            </Field>
+            <Field label="排序">
+              <input
+                type="number"
+                className={inputClassName}
+                value={form.showOrder}
+                onChange={(event) => setForm({ ...form, showOrder: Number(event.target.value) })}
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="状态">
+              <select
+                className={inputClassName}
+                value={form.status}
+                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
+              >
+                <option value={1}>启用</option>
+                <option value={0}>禁用</option>
+              </select>
+            </Field>
+            <Field label="是否显示">
+              <select
+                className={inputClassName}
+                value={form.visible}
+                onChange={(event) => setForm({ ...form, visible: Number(event.target.value) })}
+              >
+                <option value={1}>显示</option>
+                <option value={0}>隐藏</option>
+              </select>
+            </Field>
+          </div>
+          {formError && <p className="text-sm text-red-500">{formError}</p>}
+        </form>
+      </Modal>
+
+      <Modal
+        open={roleModalOpen}
+        title="角色菜单授权"
+        description="为当前租户的角色分配可见的正常菜单，勾选父级会自动包含子级。"
+        width="lg"
+        onClose={() => setRoleModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              className={buttonSecondaryClassName}
+              onClick={() => setRoleModalOpen(false)}
+            >
+              关闭
+            </button>
+            <button
+              type="button"
+              className={buttonPrimaryClassName}
+              disabled={!roleId || roleSaving || roleLoading}
+              onClick={() => void saveRoleMenus()}
+            >
+              {roleSaving ? '保存中...' : '保存'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="角色" required>
+            <select
+              className={inputClassName}
+              value={roleId}
+              onChange={(event) => void handleRoleSelect(event.target.value)}
+            >
+              <option value="">请选择角色</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}（{role.code}）
+                </option>
+              ))}
+            </select>
+          </Field>
+          {roleLoading && <p className="text-sm text-gray-400">加载角色菜单...</p>}
+          {roleId && !roleLoading && (
+            <div className="max-h-80 overflow-y-auto rounded-lg border border-gray-200 p-2">
+              {allTree.length === 0 ? (
+                <p className="px-2 py-4 text-sm text-gray-400">暂无可授权的正常菜单</p>
+              ) : (
+                <MenuCheckboxTree
+                  nodes={allTree}
+                  checkedIds={checkedIds}
+                  onToggle={toggleMenuCheck}
+                />
+              )}
+            </div>
+          )}
+          {roleError && <p className="text-sm text-red-500">{roleError}</p>}
+          {roleMessage && <p className="text-sm text-emerald-600">{roleMessage}</p>}
+        </div>
+      </Modal>
+    </div>
+  );
+}
