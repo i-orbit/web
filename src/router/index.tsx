@@ -3,6 +3,11 @@ import App from '@/App';
 import BasicLayout from '@/layouts/BasicLayout';
 import Dashboard from '@/pages/Dashboard';
 import Login from '@/pages/Login';
+import DictionaryCategories from '@/pages/system/DictionaryCategories';
+import DictionaryItems from '@/pages/system/DictionaryItems';
+import MenuManagement from '@/pages/system/MenuManagement';
+import ModuleManagement from '@/pages/system/ModuleManagement';
+import Tenants from '@/pages/system/Tenants';
 import AuthGuard from '@/router/AuthGuard';
 
 export const router = createBrowserRouter([
@@ -23,6 +28,26 @@ export const router = createBrowserRouter([
               {
                 index: true,
                 element: <Dashboard />,
+              },
+              {
+                path: 'system/modules',
+                element: <ModuleManagement />,
+              },
+              {
+                path: 'system/menus',
+                element: <MenuManagement />,
+              },
+              {
+                path: 'system/dictionaries/categories',
+                element: <DictionaryCategories />,
+              },
+              {
+                path: 'system/dictionaries',
+                element: <DictionaryItems />,
+              },
+              {
+                path: 'system/tenants',
+                element: <Tenants />,
               },
             ],
           },

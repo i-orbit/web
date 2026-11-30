@@ -6,7 +6,7 @@ export const AUTHORIZATION_BASE_URL = AUTHORIZATION_URL;
 
 const CLIENT_ID = import.meta.env.VITE_OAUTH_CLIENT_ID || 'orbit-web';
 
-const SCOPE = import.meta.env.VITE_OAUTH_SCOPE || 'openid profile';
+const SCOPE = import.meta.env.VITE_OAUTH_SCOPE || 'orbit';
 
 const ACCESS_TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
