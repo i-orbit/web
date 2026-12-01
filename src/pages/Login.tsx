@@ -197,22 +197,17 @@ export default function Login() {
                 </p>
               </div>
 
-              {/* Server error */}
-              {serverError && (
-                  <div className="mb-6 flex items-center gap-3 rounded-2xl border border-red-100 bg-red-50/80 px-5 py-3.5 text-sm text-red-700 backdrop-blur">
-                    <svg className="h-5 w-5 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
-                    </svg>
-                    <span>{serverError}</span>
-                  </div>
-              )}
-
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 {/* Username */}
                 <div>
-                  <label htmlFor="loginName" className="mb-2 block text-sm font-medium text-gray-700">
-                    用户名
-                  </label>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <label htmlFor="loginName" className="text-sm font-medium text-gray-700">
+                      用户名
+                    </label>
+                    <span className="text-xs text-red-500" role="alert">
+                      {errors.loginName}
+                    </span>
+                  </div>
                   <div className="relative">
                     <svg
                         className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
@@ -237,16 +232,18 @@ export default function Login() {
                         autoComplete="username"
                     />
                   </div>
-                  {errors.loginName && (
-                      <p className="mt-1.5 text-xs text-red-500">{errors.loginName}</p>
-                  )}
                 </div>
 
                 {/* Password */}
                 <div>
-                  <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
-                    密码
-                  </label>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                      密码
+                    </label>
+                    <span className="text-xs text-red-500" role="alert">
+                      {errors.password}
+                    </span>
+                  </div>
                   <div className="relative">
                     <svg
                         className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
@@ -271,9 +268,6 @@ export default function Login() {
                         autoComplete="current-password"
                     />
                   </div>
-                  {errors.password && (
-                      <p className="mt-1.5 text-xs text-red-500">{errors.password}</p>
-                  )}
                 </div>
 
                 {/* Captcha */}
@@ -325,7 +319,7 @@ export default function Login() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(79,70,229,0.4)] hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)]"
+                    className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(79,70,229,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)]"
                 >
                   {loading ? (
                       <span className="inline-flex items-center gap-2">
@@ -354,6 +348,18 @@ export default function Login() {
             </div>
           </div>
         </div>
+        {/* 服务端错误使用浮层展示，不参与布局，避免登录卡片高度跳动 */}
+        {serverError && (
+          <div
+            role="alert"
+            className="fixed left-1/2 top-6 z-50 flex w-[calc(100%-3rem)] max-w-lg -translate-x-1/2 items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-5 py-3.5 text-sm text-red-700 shadow-lg"
+          >
+            <svg className="h-5 w-5 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
+            </svg>
+            <span>{serverError}</span>
+          </div>
+        )}
         <CaptchaModal open={captchaOpen} onClose={closeCaptcha} onVerified={handleCaptchaVerified} />
       </div>
   );
