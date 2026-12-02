@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CaptchaModal from '@/components/CaptchaModal';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import type { CaptchaAnswer } from '@/components/SliderCaptcha';
 import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
 import { beginAuthorization, consumeReturnTo, isAuthenticated } from '@/services/oauth';
@@ -12,6 +13,15 @@ interface FormErrors {
   password?: string;
 }
 
+interface LoginCredentials {
+  username: string;
+  password: string;
+}
+
+interface PendingLogin extends LoginCredentials {
+  captcha: CaptchaAnswer;
+}
+
 export default function Login() {
   const navigate = useNavigate();
 
@@ -19,11 +29,12 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [captchaAnswer, setCaptchaAnswer] = useState<CaptchaAnswer | null>(null);
   const [captchaOpen, setCaptchaOpen] = useState(false);
-  const [forceReplacement, setForceReplacement] = useState(false);
+  const [sessionConflictOpen, setSessionConflictOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [serverError, setServerError] = useState('');
   const checkedAuthentication = useRef(false);
+  const pendingLogin = useRef<PendingLogin | null>(null);
 
   useEffect(() => {
     if (checkedAuthentication.current) {
@@ -63,31 +74,82 @@ export default function Login() {
     return errs;
   }
 
-  function handleLoginFailure(error: unknown) {
-    const refreshCaptcha = () => {
-      setCaptchaAnswer(null);
-      setCaptchaOpen(false);
-    };
+  function resetCaptcha() {
+    setCaptchaAnswer(null);
+    setCaptchaOpen(false);
+  }
 
+  function handleLoginFailure(
+    error: unknown,
+    answer: CaptchaAnswer,
+    forcedReplacement: boolean,
+    credentials: LoginCredentials,
+  ) {
     if (error instanceof SessionConflictError) {
-      const confirmed = window.confirm('该账号已在其他地方登录，是否强制登录？');
-      refreshCaptcha();
-      if (confirmed) {
-        setForceReplacement(true);
-        setServerError('请重新完成滑块验证，然后再次点击登录以强制替换原会话');
-      } else {
-        setForceReplacement(false);
-        setServerError(error.message);
+      if (forcedReplacement) {
+        resetCaptcha();
+        setServerError('强制登录失败，请重新完成验证后重试');
+        return;
       }
+      pendingLogin.current = { ...credentials, captcha: answer };
+      setServerError('');
+      setSessionConflictOpen(true);
       return;
     }
 
-    refreshCaptcha();
+    resetCaptcha();
     if (error instanceof CaptchaInvalidError) {
       setServerError('验证失败，请重新完成拼图验证');
       return;
     }
     setServerError(error instanceof Error ? error.message : '登录失败，请重试');
+  }
+
+  async function performLogin(
+    answer: CaptchaAnswer,
+    forcedReplacement: boolean,
+    credentials: LoginCredentials,
+  ) {
+    setLoading(true);
+    try {
+      await login({
+        username: credentials.username,
+        password: credentials.password,
+        captchaId: answer.id,
+        captchaX: answer.x,
+        forcedReplacement,
+      });
+    } catch (error: unknown) {
+      handleLoginFailure(error, answer, forcedReplacement, credentials);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      await beginAuthorization();
+    } catch (error: unknown) {
+      setServerError(error instanceof Error ? error.message : '无法发起认证');
+      setLoading(false);
+    }
+  }
+
+  function handleSessionConflictConfirm() {
+    const pending = pendingLogin.current;
+    pendingLogin.current = null;
+    setSessionConflictOpen(false);
+    if (!pending) {
+      return;
+    }
+    void performLogin(pending.captcha, true, {
+      username: pending.username,
+      password: pending.password,
+    });
+  }
+
+  function handleSessionConflictCancel() {
+    pendingLogin.current = null;
+    setSessionConflictOpen(false);
+    setServerError('已取消强制登录');
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -106,27 +168,8 @@ export default function Login() {
     }
     setErrors({});
 
-    setLoading(true);
-    try {
-      await login({
-        username: loginName.trim(),
-        password,
-        captchaId: captchaAnswer.id,
-        captchaX: captchaAnswer.x,
-        forcedReplacement: forceReplacement,
-      });
-    } catch (error: unknown) {
-      handleLoginFailure(error);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      await beginAuthorization();
-    } catch (error: unknown) {
-      setServerError(error instanceof Error ? error.message : '无法发起认证');
-      setLoading(false);
-    }
+    const credentials = { username: loginName.trim(), password };
+    await performLogin(captchaAnswer, false, credentials);
   }
 
   const inputClass = (field: keyof FormErrors) =>
@@ -361,6 +404,15 @@ export default function Login() {
           </div>
         )}
         <CaptchaModal open={captchaOpen} onClose={closeCaptcha} onVerified={handleCaptchaVerified} />
+        <ConfirmDialog
+          open={sessionConflictOpen}
+          title="登录提示"
+          message="该账号已在其他地方登录，是否强制登录？"
+          confirmText="强制登录"
+          cancelText="取消"
+          onConfirm={handleSessionConflictConfirm}
+          onCancel={handleSessionConflictCancel}
+        />
       </div>
   );
 }
