@@ -74,7 +74,7 @@ export default function AuthGuard() {
             <p className="max-w-md text-sm text-red-500">{error}</p>
             <button
               type="button"
-              className="mt-4 cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+              className="mt-4 cursor-pointer rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
               onClick={() => {
                 setStatus('loading');
                 setError('');

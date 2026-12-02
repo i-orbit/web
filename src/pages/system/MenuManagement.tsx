@@ -84,7 +84,7 @@ function MenuCheckboxTree({
           >
             <input
               type="checkbox"
-              className="h-4 w-4 accent-indigo-600"
+              className="h-4 w-4 accent-primary-500"
               checked={checkedIds.has(node.id)}
               onChange={() => onToggle(node)}
             />
