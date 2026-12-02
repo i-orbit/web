@@ -204,12 +204,12 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
           disabled || !challenge ? 'opacity-60' : 'cursor-pointer'
         }`}
       >
-        <div className="absolute inset-y-0 left-0 bg-indigo-100" style={{ width: `${ratio * 100}%` }} />
+        <div className="absolute inset-y-0 left-0 bg-primary-100" style={{ width: `${ratio * 100}%` }} />
         <span className="absolute inset-0 flex items-center justify-center text-xs text-gray-400">
           向右拖动滑块完成拼图
         </span>
         <div
-          className="absolute top-1/2 flex h-9 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-indigo-600 text-white shadow-md"
+          className="absolute top-1/2 flex h-9 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-primary-500 text-white shadow-md"
           style={{ left: `calc(${ratio * 100}% - ${ratio * HANDLE_SIZE}px)` }}
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -226,7 +226,7 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
           type="button"
           onClick={() => void loadChallenge()}
           disabled={loading}
-          className="cursor-pointer font-medium text-indigo-600 transition-colors hover:text-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer font-medium text-primary-600 transition-colors hover:text-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
         >
           刷新验证码
         </button>

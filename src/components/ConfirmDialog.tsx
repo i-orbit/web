@@ -41,7 +41,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             autoFocus
-            className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(79,70,229,0.2)] transition-colors hover:bg-indigo-500"
+            className="cursor-pointer rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.2)] transition-colors hover:bg-primary-600"
           >
             {confirmText}
           </button>

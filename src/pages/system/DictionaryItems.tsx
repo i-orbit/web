@@ -348,7 +348,7 @@ export default function DictionaryItems() {
       </div>
 
       {category && (
-        <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-700">
+        <div className="mb-4 rounded-lg border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-700">
           当前分类：{category.name}（{category.code}），最大层级：
           {category.maxAllowedLevel < 0 ? '不限制' : `${category.maxAllowedLevel} 级`}
         </div>

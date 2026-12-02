@@ -32,7 +32,7 @@ function SidebarNode({
         className={({ isActive }) =>
           `mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
             isActive
-              ? 'bg-indigo-600 text-white'
+              ? 'bg-primary-500 text-white'
               : 'text-slate-300 hover:bg-slate-700 hover:text-white'
           } ${collapsed ? 'justify-center' : ''}`
         }
@@ -105,7 +105,7 @@ export default function BasicLayout() {
             className={({ isActive }) =>
               `mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
                 isActive
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-primary-500 text-white'
                   : 'text-slate-300 hover:bg-slate-700 hover:text-white'
               } ${collapsed ? 'justify-center' : ''}`
             }
@@ -129,7 +129,7 @@ export default function BasicLayout() {
                 className={({ isActive }) =>
                   `mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
                     isActive
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-primary-500 text-white'
                       : 'text-slate-300 hover:bg-slate-700 hover:text-white'
                   } ${collapsed ? 'justify-center' : ''}`
                 }

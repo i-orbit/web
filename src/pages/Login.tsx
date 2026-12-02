@@ -176,7 +176,7 @@ export default function Login() {
       `w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none transition-all duration-200 ${
           errors[field]
               ? 'border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-4 focus:ring-red-50'
-              : 'border-gray-200 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50 hover:border-gray-300'
+              : 'border-gray-200 focus:border-primary-400 focus:ring-4 focus:ring-primary-50 hover:border-gray-300'
       }`;
 
   return (
@@ -188,7 +188,7 @@ export default function Login() {
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/85 via-indigo-800/70 to-slate-900/80" />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary-900/85 via-primary-800/70 to-slate-900/80" />
 
           {/* Top logo */}
           <div className="relative mx-14 mt-14 flex items-center gap-3.5">
@@ -203,7 +203,7 @@ export default function Login() {
               <br />
               智驭未来
             </h1>
-            <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-indigo-100/90">
+            <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-primary-100/90">
               一站式智慧互联运营管理系统，以数据为纽带、以智能为引擎，助力企业构建全域数字化运营体系，实现业务协同与高效决策。
             </p>
 
@@ -216,13 +216,13 @@ export default function Login() {
           </div>
 
           {/* Bottom subtle gradient bar */}
-          <div className="relative h-1 w-full bg-gradient-to-r from-indigo-400/40 via-white/20 to-transparent" />
+          <div className="relative h-1 w-full bg-gradient-to-r from-primary-400/40 via-white/20 to-transparent" />
         </div>
 
         {/* Right — Form panel */}
-        <div className="flex w-full items-center justify-center bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 px-6 lg:w-[58%]">
+        <div className="flex w-full items-center justify-center bg-gradient-to-br from-slate-50 via-white to-primary-50/30 px-6 lg:w-[58%]">
           {/* Background decorative blobs */}
-          <div className="pointer-events-none absolute right-[20%] top-[10%] h-64 w-64 rounded-full bg-indigo-100/40 blur-3xl" />
+          <div className="pointer-events-none absolute right-[20%] top-[10%] h-64 w-64 rounded-full bg-primary-100/40 blur-3xl" />
           <div className="pointer-events-none absolute right-[40%] bottom-[15%] h-48 w-48 rounded-full bg-amber-50/60 blur-3xl" />
 
           <div className="relative w-full max-w-140">
@@ -230,8 +230,8 @@ export default function Login() {
             <div className="rounded-2xl bg-white p-8 shadow-[0_8px_40px_rgb(0,0,0,0.07)] ring-1 ring-gray-900/5 select-none">
               {/* Header */}
               <div className="mb-8">
-                <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-4 py-1.5 text-xs font-medium text-indigo-600">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                <div className="inline-flex items-center gap-2 rounded-full bg-primary-50 px-4 py-1.5 text-xs font-medium text-primary-600">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-500" />
                   欢迎回来
                 </div>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight text-gray-900">账号登录</h2>
@@ -350,7 +350,7 @@ export default function Login() {
                     </span>
                     <span
                       className={`text-xs font-medium ${
-                        captchaAnswer ? 'text-emerald-600' : 'text-indigo-600'
+                        captchaAnswer ? 'text-emerald-600' : 'text-primary-600'
                       }`}
                     >
                       {captchaAnswer ? '重新验证' : '去验证'}
@@ -362,7 +362,7 @@ export default function Login() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(79,70,229,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)]"
+                    className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-gradient-to-r from-primary-500 to-primary-400 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(51,154,240,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(51,154,240,0.3)]"
                 >
                   {loading ? (
                       <span className="inline-flex items-center gap-2">
