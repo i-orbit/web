@@ -17,6 +17,14 @@ export interface HttpClient {
   delete<T>(url: string): Promise<T>;
 }
 
+/**
+ * 响应拦截器已把 AxiosResponse 解包为 response.data，
+ * 这里将 axios 的返回类型收敛为业务声明的响应类型。
+ */
+function unwrapResponse<T>(request: Promise<unknown>): Promise<T> {
+  return request as Promise<T>;
+}
+
 let redirectingToLogin = false;
 
 function handleLoginRequired(): void {
@@ -71,10 +79,10 @@ function createClient(baseURL: string): HttpClient {
   );
 
   return {
-    get: <T>(url: string, params?: object) => instance.get<unknown, T>(url, { params }),
-    post: <T>(url: string, data?: unknown) => instance.post<unknown, T>(url, data),
-    put: <T>(url: string, data?: unknown) => instance.put<unknown, T>(url, data),
-    delete: <T>(url: string) => instance.delete<unknown, T>(url),
+    get: <T>(url: string, params?: object) => unwrapResponse<T>(instance.get<unknown>(url, { params })),
+    post: <T>(url: string, data?: unknown) => unwrapResponse<T>(instance.post<unknown>(url, data)),
+    put: <T>(url: string, data?: unknown) => unwrapResponse<T>(instance.put<unknown>(url, data)),
+    delete: <T>(url: string) => unwrapResponse<T>(instance.delete<unknown>(url)),
   };
 }
 
