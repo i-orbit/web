@@ -7,6 +7,7 @@ import DictionaryCategories from '@/pages/system/DictionaryCategories';
 import DictionaryItems from '@/pages/system/DictionaryItems';
 import MenuManagement from '@/pages/system/MenuManagement';
 import ModuleManagement from '@/pages/system/ModuleManagement';
+import StandardMenuManagement from '@/pages/system/StandardMenuManagement';
 import Tenants from '@/pages/system/Tenants';
 import AuthGuard from '@/router/AuthGuard';
 
@@ -32,6 +33,10 @@ export const router = createBrowserRouter([
               {
                 path: 'system/modules',
                 element: <ModuleManagement />,
+              },
+              {
+                path: 'system/modules/:moduleCode/standard-menus',
+                element: <StandardMenuManagement />,
               },
               {
                 path: 'system/menus',
