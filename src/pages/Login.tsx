@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom';
 import CaptchaModal from '@/components/CaptchaModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import OrbitWordmark from '@/components/OrbitWordmark';
 import type { CaptchaAnswer } from '@/components/SliderCaptcha';
 import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
 import { beginAuthorization, consumeReturnTo, isAuthenticated } from '@/services/oauth';
 import loginBg from '@/assets/images/login3.jpg';
-import logo from '@/assets/images/logo.png';
 
 interface FormErrors {
   loginName?: string;
@@ -191,9 +191,8 @@ export default function Login() {
           <div className="absolute inset-0 bg-gradient-to-br from-primary-900/85 via-primary-800/70 to-slate-900/80" />
 
           {/* Top logo */}
-          <div className="relative mx-14 mt-14 flex items-center gap-3.5">
-            <img src={logo} alt="Orbit" className="h-12 w-12 object-contain" />
-            <span className="text-3xl font-extrabold tracking-wider text-white/90">ORBIT</span>
+          <div className="relative mx-14 mt-14">
+            <OrbitWordmark className="h-14 w-auto" />
           </div>
 
           {/* Center brand text */}
