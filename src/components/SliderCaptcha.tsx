@@ -158,7 +158,7 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+      <div className="relative overflow-hidden rounded-md border border-gray-200 bg-gray-50">
         {challenge ? (
           <>
             <img

@@ -52,7 +52,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[90vh] w-full ${WIDTH_CLASSES[width]} overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl`}
+        className={`max-h-[90vh] w-full ${WIDTH_CLASSES[width]} overflow-y-auto rounded-lg bg-white p-6 shadow-2xl`}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
