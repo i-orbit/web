@@ -26,6 +26,6 @@ function renderWithRouter() {
 describe('App', () => {
   it('renders Dashboard page', () => {
     renderWithRouter();
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getByText('工作台')).toBeInTheDocument();
   });
 });

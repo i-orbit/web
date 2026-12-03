@@ -33,7 +33,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
+            className="cursor-pointer rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
           >
             {cancelText}
           </button>
@@ -41,7 +41,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             autoFocus
-            className="cursor-pointer rounded-xl bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.2)] transition-colors hover:bg-primary-600"
+            className="cursor-pointer rounded-md bg-primary-500 px-4 py-2 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.2)] transition-colors hover:bg-primary-600"
           >
             {confirmText}
           </button>

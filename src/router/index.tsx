@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom';
 import App from '@/App';
+import Account from '@/pages/Account';
 import BasicLayout from '@/layouts/BasicLayout';
 import Dashboard from '@/pages/Dashboard';
 import Login from '@/pages/Login';
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
               {
                 index: true,
                 element: <Dashboard />,
+              },
+              {
+                path: 'account',
+                element: <Account />,
               },
               {
                 path: 'system/modules',

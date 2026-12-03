@@ -173,7 +173,7 @@ export default function Login() {
   }
 
   const inputClass = (field: keyof FormErrors) =>
-      `w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none transition-all duration-200 ${
+      `w-full rounded-md border bg-white px-4 py-3 text-sm outline-none transition-all duration-200 ${
           errors[field]
               ? 'border-red-300 bg-red-50/30 focus:border-red-400 focus:ring-4 focus:ring-red-50'
               : 'border-gray-200 focus:border-primary-400 focus:ring-4 focus:ring-primary-50 hover:border-gray-300'
@@ -226,7 +226,7 @@ export default function Login() {
 
           <div className="relative w-full max-w-140">
             {/* Form card */}
-            <div className="rounded-2xl bg-white p-8 shadow-[0_8px_40px_rgb(0,0,0,0.07)] ring-1 ring-gray-900/5 select-none">
+            <div className="rounded-lg bg-white p-8 shadow-[0_8px_40px_rgb(0,0,0,0.07)] ring-1 ring-gray-900/5 select-none">
               {/* Header */}
               <div className="mb-8">
                 <div className="inline-flex items-center gap-2 rounded-full bg-primary-50 px-4 py-1.5 text-xs font-medium text-primary-600">
@@ -319,7 +319,7 @@ export default function Login() {
                     type="button"
                     onClick={openCaptcha}
                     disabled={loading}
-                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
+                    className={`flex w-full items-center justify-between rounded-md border px-4 py-3 text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
                       captchaAnswer
                         ? 'border-emerald-200 bg-emerald-50/60 text-emerald-700'
                         : 'border-gray-200 bg-white text-gray-500 hover:border-gray-300'
@@ -361,7 +361,7 @@ export default function Login() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-gradient-to-r from-primary-500 to-primary-400 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(51,154,240,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(51,154,240,0.3)]"
+                    className="flex h-11 w-full cursor-pointer items-center justify-center rounded-md bg-gradient-to-r from-primary-500 to-primary-400 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(51,154,240,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(51,154,240,0.3)]"
                 >
                   {loading ? (
                       <span className="inline-flex items-center gap-2">
@@ -394,7 +394,7 @@ export default function Login() {
         {serverError && (
           <div
             role="alert"
-            className="fixed left-1/2 top-6 z-50 flex w-[calc(100%-3rem)] max-w-lg -translate-x-1/2 items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-5 py-3.5 text-sm text-red-700 shadow-lg"
+            className="fixed left-1/2 top-6 z-50 flex w-[calc(100%-3rem)] max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg border border-red-100 bg-red-50 px-5 py-3.5 text-sm text-red-700 shadow-lg"
           >
             <svg className="h-5 w-5 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M12 3l9.66 16.5H2.34L12 3z" />
