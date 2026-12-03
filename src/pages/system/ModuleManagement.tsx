@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -22,6 +23,7 @@ const EMPTY_FORM: ModulePayload = {
 };
 
 export default function ModuleManagement() {
+  const navigate = useNavigate();
   const [modules, setModules] = useState<Module[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -191,7 +193,20 @@ export default function ModuleManagement() {
                 <td className="px-4 py-3 text-gray-500">{item.showOrder}</td>
                 <td className="px-4 py-3 text-gray-500">{formatDateTime(item.createdAt)}</td>
                 <td className="px-4 py-3 text-right">
-                  <button type="button" className={buttonLinkClassName} onClick={() => openEdit(item)}>
+                  <button
+                    type="button"
+                    className={buttonLinkClassName}
+                    onClick={() =>
+                      navigate(`/system/modules/${encodeURIComponent(item.code)}/standard-menus`)
+                    }
+                  >
+                    标准菜单
+                  </button>
+                  <button
+                    type="button"
+                    className={`${buttonLinkClassName} ml-4`}
+                    onClick={() => openEdit(item)}
+                  >
                     编辑
                   </button>
                   <button

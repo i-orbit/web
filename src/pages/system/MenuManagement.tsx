@@ -19,14 +19,16 @@ import { menuApi } from '@/services/menu';
 import { getErrorMessage } from '@/services/request';
 import { roleApi } from '@/services/role';
 import { useMenuStore } from '@/stores/menu';
-import type { MenuNode, MenuPayload, MenuScope } from '@/types/menu';
+import type { MenuNode, MenuPayload, MenuScope, MenuTarget, MenuType } from '@/types/menu';
 import type { Role } from '@/types/role';
 
 interface MenuFormState {
   parentId: string;
+  type: MenuType;
   code: string;
   name: string;
   path: string;
+  target: MenuTarget;
   component: string;
   icon: string;
   moduleCode: string;
@@ -37,15 +39,29 @@ interface MenuFormState {
 
 const EMPTY_MENU_FORM: MenuFormState = {
   parentId: '',
+  type: 'NORMAL',
   code: '',
   name: '',
   path: '',
+  target: '_self',
   component: '',
   icon: '',
   moduleCode: '',
   visible: 1,
   status: 1,
   showOrder: 0,
+};
+
+const MENU_TYPE_LABELS: Record<MenuType, string> = {
+  ADMIN: '后台',
+  NORMAL: '正常',
+  CUSTOM: '自定义',
+};
+
+const MENU_TYPE_CLASS_NAMES: Record<MenuType, string> = {
+  ADMIN: 'bg-amber-50 text-amber-600',
+  NORMAL: 'bg-primary-50 text-primary-600',
+  CUSTOM: 'bg-emerald-50 text-emerald-600',
 };
 
 function collectIds(node: MenuNode): string[] {
@@ -145,13 +161,33 @@ function MenuRows({
                 )}
                 <span>{node.icon}</span>
                 <span className="font-medium text-gray-900">{node.name}</span>
+                <span
+                  className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-normal ${
+                    MENU_TYPE_CLASS_NAMES[node.type] ?? 'bg-gray-100 text-gray-500'
+                  }`}
+                >
+                  {MENU_TYPE_LABELS[node.type] ?? node.type}
+                </span>
               </div>
             </td>
             <td className="px-4 py-3 font-mono text-xs text-gray-600">{node.code}</td>
             <td className="px-4 py-3 text-gray-500">
               {node.moduleCode ? moduleNames.get(node.moduleCode) || node.moduleCode : '—'}
             </td>
-            <td className="px-4 py-3 font-mono text-xs text-gray-500">{node.path || '—'}</td>
+            <td className="px-4 py-3 font-mono text-xs text-gray-500">
+              {node.path ? (
+                <span className="inline-flex items-center gap-2">
+                  {node.path}
+                  {node.target === '_blank' && (
+                    <span className="rounded bg-primary-50 px-1.5 py-0.5 font-sans text-[11px] text-primary-600">
+                      新窗口
+                    </span>
+                  )}
+                </span>
+              ) : (
+                '—'
+              )}
+            </td>
             <td className="px-4 py-3">
               <StatusBadge status={node.status} />
             </td>
@@ -304,8 +340,11 @@ export default function MenuManagement() {
 
   function openCreate() {
     setEditing(null);
+    const type: MenuType = scope?.scope === 'ADMIN' ? 'ADMIN' : 'NORMAL';
     setForm({
       ...EMPTY_MENU_FORM,
+      type,
+      target: '_self',
       moduleCode:
         scope?.scope === 'NORMAL' && scope.modules.length === 1 ? scope.modules[0].code : '',
     });
@@ -317,9 +356,11 @@ export default function MenuManagement() {
     setEditing(node);
     setForm({
       parentId: node.parentId || '',
+      type: node.type,
       code: node.code,
       name: node.name,
       path: node.path || '',
+      target: node.target ?? (node.type === 'CUSTOM' ? '_blank' : '_self'),
       component: node.component || '',
       icon: node.icon || '',
       moduleCode: node.moduleCode || '',
@@ -337,7 +378,11 @@ export default function MenuManagement() {
       setFormError('菜单编码和菜单名称不能为空');
       return;
     }
-    if (scope?.scope === 'NORMAL' && !form.moduleCode) {
+    if (form.type === 'CUSTOM' && !form.path.trim()) {
+      setFormError('自定义菜单必须填写外部链接地址');
+      return;
+    }
+    if (form.type === 'NORMAL' && !form.moduleCode) {
       setFormError('正常菜单必须选择功能模块');
       return;
     }
@@ -347,13 +392,14 @@ export default function MenuManagement() {
       const payload: MenuPayload = {
         id: editing?.id,
         parentId: form.parentId || null,
-        type: scope?.scope,
+        type: form.type,
         code: form.code.trim(),
         name: form.name.trim(),
         path: form.path.trim() || undefined,
-        component: form.component.trim() || undefined,
+        target: form.target,
+        component: form.type === 'CUSTOM' ? undefined : form.component.trim() || undefined,
         icon: form.icon.trim() || undefined,
-        moduleCode: scope?.scope === 'NORMAL' ? form.moduleCode || null : null,
+        moduleCode: form.type === 'NORMAL' ? form.moduleCode || null : null,
         visible: form.visible,
         status: form.status,
         showOrder: form.showOrder,
@@ -477,7 +523,7 @@ export default function MenuManagement() {
             {scope?.scope === 'ADMIN'
               ? '后台管理菜单仅超级管理员可见，用于基础配置功能。'
               : scope?.scope === 'NORMAL'
-                ? `正常菜单按租户隔离，当前租户：${scope.tenantId || '—'}。`
+                ? `正常菜单与自定义菜单按租户隔离，当前租户：${scope.tenantId || '—'}。`
                 : '正在加载菜单范围...'}
           </p>
         </div>
@@ -568,7 +614,9 @@ export default function MenuManagement() {
       <Modal
         open={formOpen}
         title={editing ? '编辑菜单' : '新建菜单'}
-        description={scope?.scope === 'ADMIN' ? '后台管理菜单' : '正常菜单'}
+        description={
+          form.type === 'ADMIN' ? '后台管理菜单' : form.type === 'CUSTOM' ? '自定义菜单' : '正常菜单'
+        }
         width="lg"
         onClose={() => setFormOpen(false)}
         footer={
@@ -623,7 +671,34 @@ export default function MenuManagement() {
                 ))}
               </select>
             </Field>
-            {scope?.scope === 'NORMAL' ? (
+            <Field label="菜单类型" hint={editing ? '创建后不可修改' : undefined}>
+              {scope?.scope === 'NORMAL' ? (
+                <select
+                  className={inputClassName}
+                  value={form.type}
+                  disabled={!!editing}
+                  onChange={(event) => {
+                    const type = event.target.value as MenuType;
+                    setForm((current) => ({
+                      ...current,
+                      type,
+                      target:
+                        type === 'CUSTOM' && current.target === '_self' ? '_blank' : current.target,
+                    }));
+                  }}
+                >
+                  <option value="NORMAL">正常菜单</option>
+                  {scope?.types?.includes('CUSTOM') && (
+                    <option value="CUSTOM">自定义菜单</option>
+                  )}
+                </select>
+              ) : (
+                <input className={inputClassName} value="后台管理菜单" disabled />
+              )}
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            {form.type === 'NORMAL' && (
               <Field label="功能模块" required hint="租户需已开通该模块">
                 <select
                   className={inputClassName}
@@ -631,36 +706,56 @@ export default function MenuManagement() {
                   onChange={(event) => setForm({ ...form, moduleCode: event.target.value })}
                 >
                   <option value="">请选择功能模块</option>
-                  {scope.modules.map((item) => (
+                  {(scope?.modules ?? []).map((item) => (
                     <option key={item.code} value={item.code}>
                       {item.name}（{item.code}）
                     </option>
                   ))}
                 </select>
               </Field>
-            ) : (
-              <Field label="菜单类型">
-                <input className={inputClassName} value="后台管理菜单" disabled />
+            )}
+            {form.type === 'CUSTOM' && (
+              <Field label="外部链接地址" required hint="点击菜单后打开该地址">
+                <input
+                  className={inputClassName}
+                  placeholder="https://example.com"
+                  value={form.path}
+                  onChange={(event) => setForm({ ...form, path: event.target.value })}
+                />
               </Field>
             )}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="前端路由">
-              <input
+            <Field label="打开方式" hint={form.type === 'CUSTOM' ? '默认新窗口' : undefined}>
+              <select
                 className={inputClassName}
-                placeholder="/system/modules"
-                value={form.path}
-                onChange={(event) => setForm({ ...form, path: event.target.value })}
-              />
-            </Field>
-            <Field label="前端组件">
-              <input
-                className={inputClassName}
-                value={form.component}
-                onChange={(event) => setForm({ ...form, component: event.target.value })}
-              />
+                value={form.target}
+                onChange={(event) =>
+                  setForm({ ...form, target: event.target.value as MenuTarget })
+                }
+              >
+                <option value="_self">当前窗口</option>
+                <option value="_blank">新窗口</option>
+              </select>
             </Field>
           </div>
+          {form.type !== 'CUSTOM' && (
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="前端路由">
+                <input
+                  className={inputClassName}
+                  placeholder="/system/modules"
+                  value={form.path}
+                  onChange={(event) => setForm({ ...form, path: event.target.value })}
+                />
+              </Field>
+              <Field label="前端组件">
+                <input
+                  className={inputClassName}
+                  value={form.component}
+                  onChange={(event) => setForm({ ...form, component: event.target.value })}
+                />
+              </Field>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <Field label="图标">
               <input
@@ -708,7 +803,7 @@ export default function MenuManagement() {
       <Modal
         open={roleModalOpen}
         title="角色菜单授权"
-        description="为当前租户的角色分配可见的正常菜单，勾选父级会自动包含子级。"
+        description="为当前租户的角色分配可见的正常/自定义菜单，勾选父级会自动包含子级。"
         width="lg"
         onClose={() => setRoleModalOpen(false)}
         footer={

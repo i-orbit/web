@@ -23,6 +23,25 @@ function SidebarNode({
     if (!node.path) {
       return null;
     }
+    const openInNewWindow = node.target === '_blank';
+    const linkClassName = `mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-slate-300 transition-colors hover:bg-slate-700 hover:text-white ${
+      collapsed ? 'justify-center' : ''
+    }`;
+    if (node.type === 'CUSTOM' || openInNewWindow) {
+      return (
+        <a
+          href={node.path}
+          target={openInNewWindow ? '_blank' : undefined}
+          rel={openInNewWindow ? 'noopener noreferrer' : undefined}
+          title={node.name}
+          style={indent}
+          className={linkClassName}
+        >
+          {icon}
+          {!collapsed && <span className="truncate">{node.name}</span>}
+        </a>
+      );
+    }
     return (
       <NavLink
         to={node.path}

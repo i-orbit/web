@@ -1,13 +1,24 @@
 import { iamClient } from '@/services/request';
-import type { AffectedResult } from '@/types/common';
-import type { MenuNode, MenuPayload, MenuQuery, MenuScope } from '@/types/menu';
+import type { AffectedResult, TreeNode } from '@/types/common';
+import type { MenuNode, MenuPayload, MenuQuery, MenuScope, MenuVO } from '@/types/menu';
+
+function toMenuNode(node: TreeNode<MenuVO>): MenuNode {
+  return {
+    ...node.target,
+    children: node.children.map(toMenuNode),
+  };
+}
 
 export const menuApi = {
-  current: () => iamClient.get<MenuNode[]>('/api/menus/current'),
+  current: () =>
+    iamClient.get<TreeNode<MenuVO>[]>('/api/menus/current').then((nodes) => nodes.map(toMenuNode)),
 
   scope: () => iamClient.get<MenuScope>('/api/menus/scope'),
 
-  tree: (params?: MenuQuery) => iamClient.get<MenuNode[]>('/api/menus/tree', { ...params }),
+  tree: (params?: MenuQuery) =>
+    iamClient
+      .get<TreeNode<MenuVO>[]>('/api/menus/tree', { ...params })
+      .then((nodes) => nodes.map(toMenuNode)),
 
   create: (payload: MenuPayload) => iamClient.post<MenuNode>('/api/menus', payload),
 
