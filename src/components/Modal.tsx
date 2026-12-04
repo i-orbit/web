@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CloseOutlined } from '@ant-design/icons';
 import { Modal as AntModal } from 'antd';
 
 interface ModalProps {
@@ -17,6 +18,9 @@ const WIDTHS: Record<NonNullable<ModalProps['width']>, number> = {
   xl: 960,
 };
 
+/**
+ * 统一弹窗风格：浅灰标题栏 + 左侧主色竖条，操作按钮固定底部居中。
+ */
 export default function Modal({
   open,
   title,
@@ -29,32 +33,39 @@ export default function Modal({
   return (
     <AntModal
       open={open}
-      centered
       maskClosable={false}
       width={WIDTHS[width]}
       onCancel={onClose}
-      footer={null}
+      footer={footer ? <div className="orbit-modal-footer">{footer}</div> : null}
+      style={{ top: 80 }}
+      closeIcon={<CloseOutlined style={{ fontSize: 14, color: '#999' }} />}
       title={
-        <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-          <div className="min-w-0">
-            <div className="text-base font-semibold text-slate-900">{title}</div>
-            {description && (
-              <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-500">
-                {description}
-              </p>
-            )}
-          </div>
-          {footer && <div className="modal-header-actions flex shrink-0 items-center gap-2">{footer}</div>}
+        <div className="min-w-0 pr-6">
+          <div className="text-sm font-medium leading-5 text-[#1c2438]">{title}</div>
+          {description && (
+            <p className="mt-0.5 text-xs font-normal leading-relaxed text-[#999]">
+              {description}
+            </p>
+          )}
         </div>
       }
       styles={{
         header: {
-          padding: '12px 20px',
+          padding: '7px 12px',
           marginBottom: 0,
-          borderBottom: '1px solid #e2e8f0',
-          background: '#f1f5f9',
+          borderRadius: 0,
+          borderLeft: '7px solid #339af0',
+          borderBottom: '1px solid #eaeaea',
+          background: '#f8f9fb',
         },
-        body: { padding: '16px 20px 20px' },
+        body: { padding: '12px 16px' },
+        footer: { padding: 0, background: 'transparent' },
+        container: {
+          padding: 0,
+          borderRadius: 3,
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+        },
+        mask: { background: 'rgba(55, 55, 55, 0.6)' },
       }}
     >
       {children}

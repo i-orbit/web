@@ -129,18 +129,18 @@ export default function Account() {
   const initials = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-        <div className="flex border-b border-slate-200 px-2">
+    <div className="orbit-page mx-auto max-w-4xl">
+      <div className="orbit-panel">
+        <div className="flex border-b border-[#eaeaea] px-2">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => switchTab(tab.key)}
-              className={`cursor-pointer border-b-2 px-4 py-3 text-sm transition-colors ${
+              className={`cursor-pointer border-b-2 px-4 py-2.5 text-[13px] transition-colors ${
                 activeTab === tab.key
                   ? 'border-primary-600 font-medium text-primary-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  : 'border-transparent text-[#666] hover:text-primary-700'
               }`}
             >
               {tab.label}
@@ -148,7 +148,7 @@ export default function Account() {
           ))}
         </div>
 
-        <div className="p-6">
+        <div className="p-5">
           {error && (
             <div className="mb-4 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
               {error}

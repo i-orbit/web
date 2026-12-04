@@ -294,11 +294,10 @@ export default function StandardMenuManagement() {
   }
 
   return (
-    <div>
-
+    <div className="orbit-page">
       {(error || message) && (
         <div
-          className={`mb-4 rounded-lg border px-4 py-3 text-sm ${
+          className={`mb-2 rounded-[3px] border px-3 py-2 text-[13px] ${
             error
               ? 'border-red-200 bg-red-50 text-red-600'
               : 'border-emerald-200 bg-emerald-50 text-emerald-600'
@@ -308,8 +307,8 @@ export default function StandardMenuManagement() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+      <div className="orbit-panel">
+        <div className="orbit-toolbar">
           <div className="flex items-center gap-2">
             <Button size="small" disabled={syncLoading || loading} onClick={() => void handleSync()}>
               {syncLoading ? '同步中...' : '同步到租户'}
@@ -318,7 +317,7 @@ export default function StandardMenuManagement() {
               新建标准菜单
             </Button>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="ml-auto text-xs text-[#999]">
             {module ? `${module.name}（${module.code}）` : moduleCode}
             <span className="mx-2 text-slate-300">·</span>
             修改模板后需手动同步到租户

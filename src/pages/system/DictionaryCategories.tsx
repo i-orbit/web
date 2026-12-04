@@ -251,19 +251,19 @@ export default function DictionaryCategories() {
   }
 
   return (
-    <div>
+    <div className="orbit-page">
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="mb-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
           {error}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+      <div className="orbit-panel">
+        <div className="orbit-toolbar">
           <Button type="primary" size="small" onClick={openCreate}>
             新建分类
           </Button>
-          <span className="text-xs text-slate-500">共 {categories.length} 条</span>
+          <span className="ml-auto text-xs text-[#999]">共 {categories.length} 条</span>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">

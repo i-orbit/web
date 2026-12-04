@@ -260,8 +260,8 @@ export default function Tenants() {
   const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
 
   return (
-    <div>
-      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
+    <div className="orbit-page">
+      <div className="orbit-search">
         <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
           <Input
             allowClear
@@ -285,17 +285,17 @@ export default function Tenants() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
           {error}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+      <div className="orbit-panel">
+        <div className="orbit-toolbar">
           <Button type="primary" size="small" onClick={openCreate}>
             新建租户
           </Button>
-          <span className="text-xs text-slate-500">共 {page.total} 条</span>
+          <span className="ml-auto text-xs text-[#999]">共 {page.total} 条</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

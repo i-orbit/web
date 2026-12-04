@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  AppstoreOutlined,
   BankOutlined,
   DownOutlined,
   IdcardOutlined,
@@ -15,7 +14,6 @@ import {
   Avatar,
   Breadcrumb,
   Button,
-  Divider,
   Dropdown,
   Layout,
   Menu,
@@ -80,6 +78,19 @@ function flattenAdminRoots(nodes: MenuNode[]): MenuNode[] {
 
 function flattenMenuTree(nodes: MenuNode[]): MenuNode[] {
   return nodes.flatMap((node) => [node, ...flattenMenuTree(node.children)]);
+}
+
+function findAncestorKeys(nodes: MenuNode[], targetId: string): string[] | null {
+  for (const node of nodes) {
+    if (node.id === targetId) {
+      return [];
+    }
+    const children = findAncestorKeys(node.children, targetId);
+    if (children) {
+      return [node.id, ...children];
+    }
+  }
+  return null;
 }
 
 function menuLabel(node: MenuNode) {
@@ -183,13 +194,7 @@ export default function BasicLayout() {
   const menuItems = useMemo<MenuProps['items']>(() => {
     const items: NonNullable<MenuProps['items']> = [];
     const businessItems = toMenuItems(navMenus);
-    if (businessItems.length > 0) {
-      if (collapsed) {
-        items.push(...businessItems);
-      } else {
-        items.push({ type: 'group', label: '业务菜单', children: businessItems });
-      }
-    }
+    items.push(...businessItems);
     if (scope?.scope === 'NORMAL') {
       const systemItems: NonNullable<MenuProps['items']> = [
         {
@@ -222,12 +227,14 @@ export default function BasicLayout() {
   }, [location.pathname, navMenus]);
 
   useEffect(() => {
-    if (collapsed) {
+    if (collapsed || selectedKeys.length === 0) {
       return;
     }
-    const keys = navMenus.filter((node) => node.children.length > 0).map((node) => node.id);
-    setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
-  }, [navMenus, collapsed]);
+    const keys = findAncestorKeys(navMenus, selectedKeys[0]);
+    if (keys) {
+      setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
+    }
+  }, [selectedKeys, navMenus, collapsed]);
 
   const breadcrumbItems = useMemo<NonNullable<BreadcrumbProps['items']>>(() => {
     const pathname = location.pathname;
@@ -341,14 +348,14 @@ export default function BasicLayout() {
     <Layout className="h-screen">
       <Layout.Sider
         theme="dark"
-        width={240}
-        collapsedWidth={64}
+        width={160}
+        collapsedWidth={56}
         collapsed={collapsed}
         trigger={null}
-        style={{ background: '#0f172a' }}
+        style={{ background: '#252c48' }}
       >
-        <div className="flex h-full flex-col bg-slate-900">
-          <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 px-3">
+        <div className="flex h-full flex-col" style={{ background: '#252c48' }}>
+          <div className="flex h-11 shrink-0 items-center border-b border-white/5 px-3">
             {collapsed ? (
               <Button
                 type="text"
@@ -356,29 +363,24 @@ export default function BasicLayout() {
                 icon={<MenuUnfoldOutlined />}
                 onClick={toggleCollapsed}
                 title="展开侧边栏"
-                style={{ margin: '0 auto', color: '#94a3b8' }}
+                style={{ margin: '0 auto', color: '#9aa2b8' }}
               />
             ) : (
               <>
-                <OrbitWordmark theme="dark" className="h-8 w-auto" />
-                {isAdmin && (
-                  <Tag color="gold" style={{ marginInlineEnd: 0 }}>
-                    后台
-                  </Tag>
-                )}
+                <OrbitWordmark theme="dark" className="h-6 w-auto" />
                 <Button
                   type="text"
                   size="small"
                   icon={<MenuFoldOutlined />}
                   onClick={toggleCollapsed}
                   title="收起侧边栏"
-                  style={{ marginLeft: 'auto', color: '#94a3b8' }}
+                  style={{ marginLeft: 'auto', color: '#9aa2b8' }}
                 />
               </>
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto py-2">
+          <div className="flex-1 overflow-y-auto py-1">
             <Menu
               theme="dark"
               mode="inline"
@@ -392,7 +394,7 @@ export default function BasicLayout() {
           </div>
 
           {!collapsed && (
-            <div className="border-t border-slate-800 px-4 py-3 text-[11px] text-slate-500">
+            <div className="border-t border-white/5 px-3 py-2 text-[10px] text-[#6b7590]">
               Orbit 智慧运营管理平台
             </div>
           )}
@@ -406,27 +408,25 @@ export default function BasicLayout() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 12,
-            height: 64,
-            padding: '0 20px',
+            height: 44,
+            padding: '0 12px',
             background: '#ffffff',
-            borderBottom: '1px solid #e2e8f0',
+            borderBottom: '1px solid #eaeaea',
           }}
         >
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Link
               to="/"
-              className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
+              className={`flex h-[33px] items-center border-t-2 px-3 text-[13px] transition-colors ${
                 location.pathname === '/'
-                  ? 'bg-slate-100 font-medium text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  ? 'border-primary-600 bg-[#f7f8fa] font-medium text-primary-600'
+                  : 'border-transparent text-[#495060] hover:text-primary-600'
               }`}
             >
-              <AppstoreOutlined />
               工作台
             </Link>
-            <Divider type="vertical" style={{ margin: 0 }} />
-            <div className="flex items-center gap-1" title="组织视角">
-              <BankOutlined style={{ color: '#94a3b8', fontSize: 14 }} />
+            <div className="ml-2 flex items-center gap-1" title="组织视角">
+              <BankOutlined style={{ color: '#999', fontSize: 13 }} />
               <Select
                 size="small"
                 variant="borderless"
@@ -434,50 +434,54 @@ export default function BasicLayout() {
                 options={organizationOptions}
                 onChange={handleOrganizationChange}
                 popupMatchSelectWidth={false}
-                style={{ minWidth: 110, fontSize: 13 }}
+                style={{ minWidth: 100, fontSize: 12 }}
               />
             </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
             {isAdmin && (
-              <Tag color="gold" style={{ marginInlineEnd: 0 }}>
+              <Tag
+                color="gold"
+                style={{ marginInlineEnd: 0, fontSize: 11, lineHeight: '18px' }}
+              >
                 后台系统
               </Tag>
             )}
-          </div>
-
-          <Dropdown
-            trigger={['click']}
-            placement="bottomRight"
-            menu={{ items: userMenuItems, onClick: handleUserMenuClick }}
-          >
-            <button
-              type="button"
-              className="flex shrink-0 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-slate-50"
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{ items: userMenuItems, onClick: handleUserMenuClick }}
             >
-              <Avatar
-                size={32}
-                src={user?.avatar || undefined}
-                style={{
-                  background: 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.15)',
-                }}
+              <button
+                type="button"
+                className="flex shrink-0 cursor-pointer items-center gap-2 rounded px-1.5 py-1 transition-colors hover:bg-[#f5f6f7]"
               >
-                {userInitial}
-              </Avatar>
-              <span className="hidden max-w-36 truncate text-sm font-medium text-slate-800 sm:block">
-                {user?.name || user?.username || '当前用户'}
-              </span>
-              <DownOutlined style={{ fontSize: 10, color: '#94a3b8' }} />
-            </button>
-          </Dropdown>
+                <Avatar
+                  size={26}
+                  src={user?.avatar || undefined}
+                  style={{
+                    background: 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                  }}
+                >
+                  {userInitial}
+                </Avatar>
+                <span className="hidden max-w-32 truncate text-[13px] text-[#333] sm:block">
+                  {user?.name || user?.username || '当前用户'}
+                </span>
+                <DownOutlined style={{ fontSize: 9, color: '#999' }} />
+              </button>
+            </Dropdown>
+          </div>
         </Layout.Header>
 
-        <div className="flex h-10 shrink-0 items-center border-b border-slate-200 bg-white px-6">
-          <Breadcrumb items={breadcrumbItems} />
+        <div className="flex h-7 shrink-0 items-center bg-white px-4">
+          <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
         </div>
 
-        <Layout.Content className="overflow-auto bg-slate-100 p-6">
+        <Layout.Content className="overflow-auto bg-white p-3">
           <Outlet />
         </Layout.Content>
       </Layout>
