@@ -317,30 +317,20 @@ export default function DictionaryItems() {
   return (
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-1 flex-wrap items-center gap-3">
-            <span className="text-sm text-slate-500">字典分类</span>
-            <select
-              className={`${inputClassName} min-w-[240px]`}
-              value={selectedCode}
-              onChange={(event) => setSelectedCode(event.target.value)}
-            >
-              <option value="">请选择字典分类</option>
-              {categories.map((item) => (
-                <option key={item.id} value={item.code}>
-                  {item.name}（{item.code}）
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            className={buttonPrimaryClassName}
-            onClick={openCreate}
-            disabled={!selectedCode}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-slate-500">字典分类</span>
+          <select
+            className={`${inputClassName} min-w-[240px]`}
+            value={selectedCode}
+            onChange={(event) => setSelectedCode(event.target.value)}
           >
-            新建字典项
-          </button>
+            <option value="">请选择字典分类</option>
+            {categories.map((item) => (
+              <option key={item.id} value={item.code}>
+                {item.name}（{item.code}）
+              </option>
+            ))}
+          </select>
         </div>
         {category && (
           <p className="mt-3 text-xs text-slate-500">
@@ -357,6 +347,16 @@ export default function DictionaryItems() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-end border-b border-slate-200 px-4 py-3">
+          <button
+            type="button"
+            className={buttonPrimaryClassName}
+            onClick={openCreate}
+            disabled={!selectedCode}
+          >
+            新建字典项
+          </button>
+        </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
