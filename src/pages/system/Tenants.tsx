@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Button, Checkbox, DatePicker, Input, InputNumber, Select } from 'antd';
+import dayjs from 'dayjs';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -6,7 +8,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { moduleApi } from '@/services/module';
 import { getErrorMessage } from '@/services/request';
@@ -262,24 +263,24 @@ export default function Tenants() {
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
         <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
-          <input
-            className={`${inputClassName} max-w-xs`}
+          <Input
+            allowClear
+            style={{ width: 280 }}
             placeholder="搜索编码 / 名称"
             value={keywordInput}
             onChange={(event) => setKeywordInput(event.target.value)}
           />
-          <select
-            className={`${inputClassName} max-w-[140px]`}
+          <Select
+            style={{ width: 140 }}
             value={statusInput}
-            onChange={(event) => setStatusInput(event.target.value)}
-          >
-            <option value="">全部状态</option>
-            <option value="1">启用</option>
-            <option value="0">禁用</option>
-          </select>
-          <button type="submit" className={buttonSecondaryClassName}>
-            查询
-          </button>
+            onChange={(value) => setStatusInput(value)}
+            options={[
+              { value: '', label: '全部状态' },
+              { value: '1', label: '启用' },
+              { value: '0', label: '禁用' },
+            ]}
+          />
+          <Button htmlType="submit">查询</Button>
         </form>
       </div>
 
@@ -290,11 +291,11 @@ export default function Tenants() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <span className="text-sm text-slate-500">共 {page.total} 条</span>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+          <Button type="primary" size="small" onClick={openCreate}>
             新建租户
-          </button>
+          </Button>
+          <span className="text-xs text-slate-500">共 {page.total} 条</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -423,15 +424,13 @@ export default function Tenants() {
         <form id="tenant-form" className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
           <div className="grid grid-cols-2 gap-4">
             <Field label="租户编码" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.code}
                 onChange={(event) => setForm({ ...form, code: event.target.value })}
               />
             </Field>
             <Field label="租户名称" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
               />
@@ -439,30 +438,29 @@ export default function Tenants() {
           </div>
           <div className="grid grid-cols-3 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="部署模式">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.deploymentMode}
-                onChange={(event) =>
-                  setForm({ ...form, deploymentMode: event.target.value })
-                }
-              >
-                <option value="SAAS">SAAS</option>
-                <option value="PRIVATE">PRIVATE</option>
-              </select>
+                onChange={(value) => setForm({ ...form, deploymentMode: value })}
+                options={[
+                  { value: 'SAAS', label: 'SAAS' },
+                  { value: 'PRIVATE', label: 'PRIVATE' },
+                ]}
+              />
             </Field>
             <Field label="版本">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.edition}
                 onChange={(event) => setForm({ ...form, edition: event.target.value })}
               />
@@ -470,67 +468,68 @@ export default function Tenants() {
           </div>
           <div className="grid grid-cols-3 gap-4">
             <Field label="授权到期时间">
-              <input
-                type="datetime-local"
-                className={inputClassName}
-                value={form.expiredAtLocal}
-                onChange={(event) =>
-                  setForm({ ...form, expiredAtLocal: event.target.value })
+              <DatePicker
+                showTime
+                style={{ width: '100%' }}
+                value={form.expiredAtLocal ? dayjs(form.expiredAtLocal) : null}
+                onChange={(value) =>
+                  setForm({
+                    ...form,
+                    expiredAtLocal: value ? value.format('YYYY-MM-DDTHH:mm') : '',
+                  })
                 }
               />
             </Field>
             <Field label="用户数上限" hint="留空表示不限">
-              <input
-                type="number"
+              <InputNumber
+                style={{ width: '100%' }}
                 min={0}
-                className={inputClassName}
-                value={form.maxUsers}
-                onChange={(event) => setForm({ ...form, maxUsers: event.target.value })}
+                value={form.maxUsers === '' ? null : Number(form.maxUsers)}
+                onChange={(value) =>
+                  setForm({ ...form, maxUsers: value === null ? '' : String(value) })
+                }
               />
             </Field>
             <Field label="在线数上限" hint="留空表示不限">
-              <input
-                type="number"
+              <InputNumber
+                style={{ width: '100%' }}
                 min={0}
-                className={inputClassName}
-                value={form.maxOnlineUsers}
-                onChange={(event) => setForm({ ...form, maxOnlineUsers: event.target.value })}
+                value={form.maxOnlineUsers === '' ? null : Number(form.maxOnlineUsers)}
+                onChange={(value) =>
+                  setForm({ ...form, maxOnlineUsers: value === null ? '' : String(value) })
+                }
               />
             </Field>
           </div>
           <div className="grid grid-cols-3 gap-4">
             <Field label="联系人">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.contactName}
                 onChange={(event) => setForm({ ...form, contactName: event.target.value })}
               />
             </Field>
             <Field label="联系电话">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.contactPhone}
                 onChange={(event) => setForm({ ...form, contactPhone: event.target.value })}
               />
             </Field>
             <Field label="联系邮箱">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.contactEmail}
                 onChange={(event) => setForm({ ...form, contactEmail: event.target.value })}
               />
             </Field>
           </div>
           <Field label="地址">
-            <input
-              className={inputClassName}
+            <Input
               value={form.address}
               onChange={(event) => setForm({ ...form, address: event.target.value })}
             />
           </Field>
           <Field label="备注">
-            <textarea
-              className={`${inputClassName} min-h-20`}
+            <Input.TextArea
+              rows={3}
               value={form.description}
               onChange={(event) => setForm({ ...form, description: event.target.value })}
             />
@@ -574,11 +573,9 @@ export default function Tenants() {
             {moduleOptions.map((option) => (
               <label
                 key={option.code}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50"
+                className="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50"
               >
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-primary-500"
+                <Checkbox
                   checked={selectedModules.has(option.code)}
                   onChange={() => toggleModule(option.code)}
                 />

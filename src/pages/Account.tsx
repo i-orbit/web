@@ -1,11 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-  Field,
-  StatusBadge,
-  buttonPrimaryClassName,
-  inputClassName,
-} from '@/components/FormField';
+import { Button, Input, Switch } from 'antd';
+import { Field, StatusBadge } from '@/components/FormField';
 import { getErrorMessage } from '@/services/request';
 import { userApi } from '@/services/user';
 import { useMenuStore } from '@/stores/menu';
@@ -208,20 +204,15 @@ export default function Account() {
                 <h2 className="text-sm font-semibold text-slate-900">界面偏好</h2>
                 <p className="mt-1 text-xs text-slate-500">偏好保存在当前浏览器中。</p>
               </div>
-              <label className="flex cursor-pointer items-start gap-3 rounded-sm border border-slate-200 p-4 hover:border-slate-300">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 h-4 w-4 accent-primary-600"
-                  checked={collapsedPreference}
-                  onChange={(event) => handleCollapsedPreference(event.target.checked)}
-                />
-                <span>
-                  <span className="block text-sm font-medium text-slate-800">默认收起侧边栏</span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
+              <div className="flex items-start justify-between gap-4 rounded-sm border border-slate-200 p-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-800">默认收起侧边栏</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
                     开启后再次进入系统时侧边栏默认折叠，可在侧边栏顶部随时展开。
-                  </span>
-                </span>
-              </label>
+                  </p>
+                </div>
+                <Switch checked={collapsedPreference} onChange={handleCollapsedPreference} />
+              </div>
             </div>
           )}
 
@@ -232,27 +223,21 @@ export default function Account() {
                 <p className="mt-1 text-xs text-slate-500">新密码长度不少于8位，修改后当前登录状态保持有效。</p>
               </div>
               <Field label="原密码" required>
-                <input
-                  type="password"
-                  className={inputClassName}
+                <Input.Password
                   value={oldPassword}
                   onChange={(event) => setOldPassword(event.target.value)}
                   autoComplete="current-password"
                 />
               </Field>
               <Field label="新密码" required>
-                <input
-                  type="password"
-                  className={inputClassName}
+                <Input.Password
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   autoComplete="new-password"
                 />
               </Field>
               <Field label="确认新密码" required>
-                <input
-                  type="password"
-                  className={inputClassName}
+                <Input.Password
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   autoComplete="new-password"
@@ -260,9 +245,9 @@ export default function Account() {
               </Field>
               {passwordError && <p className="text-sm text-red-500">{passwordError}</p>}
               {passwordMessage && <p className="text-sm text-emerald-600">{passwordMessage}</p>}
-              <button type="submit" className={buttonPrimaryClassName} disabled={passwordSaving}>
+              <Button type="primary" htmlType="submit" loading={passwordSaving}>
                 {passwordSaving ? '保存中...' : '保存新密码'}
-              </button>
+              </Button>
             </form>
           )}
         </div>

@@ -33,16 +33,29 @@ export default function Modal({
       maskClosable={false}
       width={WIDTHS[width]}
       onCancel={onClose}
-      footer={footer ? <div className="flex justify-end gap-3">{footer}</div> : null}
+      footer={null}
       title={
-        <div>
-          <div className="text-base font-semibold text-slate-900">{title}</div>
-          {description && (
-            <p className="mt-1 text-xs font-normal leading-relaxed text-slate-500">{description}</p>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+          <div className="min-w-0">
+            <div className="text-base font-semibold text-slate-900">{title}</div>
+            {description && (
+              <p className="mt-0.5 text-xs font-normal leading-relaxed text-slate-500">
+                {description}
+              </p>
+            )}
+          </div>
+          {footer && <div className="modal-header-actions flex shrink-0 items-center gap-2">{footer}</div>}
         </div>
       }
-      styles={{ body: { paddingTop: 16 } }}
+      styles={{
+        header: {
+          padding: '12px 20px',
+          marginBottom: 0,
+          borderBottom: '1px solid #e2e8f0',
+          background: '#f1f5f9',
+        },
+        body: { padding: '16px 20px 20px' },
+      }}
     >
       {children}
     </AntModal>

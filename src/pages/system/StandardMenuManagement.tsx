@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
+import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -7,7 +8,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { moduleApi } from '@/services/module';
 import { getErrorMessage } from '@/services/request';
@@ -309,25 +309,20 @@ export default function StandardMenuManagement() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <p className="text-sm text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <Button size="small" disabled={syncLoading || loading} onClick={() => void handleSync()}>
+              {syncLoading ? '同步中...' : '同步到租户'}
+            </Button>
+            <Button type="primary" size="small" onClick={openCreate}>
+              新建标准菜单
+            </Button>
+          </div>
+          <p className="text-xs text-slate-500">
             {module ? `${module.name}（${module.code}）` : moduleCode}
             <span className="mx-2 text-slate-300">·</span>
             修改模板后需手动同步到租户
           </p>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className={buttonSecondaryClassName}
-              disabled={syncLoading || loading}
-              onClick={() => void handleSync()}
-            >
-              {syncLoading ? '同步中...' : '同步到租户'}
-            </button>
-            <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
-              新建标准菜单
-            </button>
-          </div>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -394,15 +389,13 @@ export default function StandardMenuManagement() {
         >
           <div className="grid grid-cols-2 gap-4">
             <Field label="菜单编码" required hint="全局唯一">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.code}
                 onChange={(event) => setForm({ ...form, code: event.target.value })}
               />
             </Field>
             <Field label="菜单名称" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
               />
@@ -410,44 +403,38 @@ export default function StandardMenuManagement() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="父级菜单">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.parentId}
-                onChange={(event) => setForm({ ...form, parentId: event.target.value })}
-              >
-                <option value="">无（根菜单）</option>
-                {parentOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, parentId: value })}
+                options={[
+                  { value: '', label: '无（根菜单）' },
+                  ...parentOptions.map((option) => ({ value: option.id, label: option.label })),
+                ]}
+              />
             </Field>
             <Field label="打开方式">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.target}
-                onChange={(event) =>
-                  setForm({ ...form, target: event.target.value as MenuTarget })
-                }
-              >
-                <option value="_self">当前窗口</option>
-                <option value="_blank">新窗口</option>
-              </select>
+                onChange={(value) => setForm({ ...form, target: value as MenuTarget })}
+                options={[
+                  { value: '_self', label: '当前窗口' },
+                  { value: '_blank', label: '新窗口' },
+                ]}
+              />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="前端路由">
-              <input
-                className={inputClassName}
+              <Input
                 placeholder="/example/list"
                 value={form.path}
                 onChange={(event) => setForm({ ...form, path: event.target.value })}
               />
             </Field>
             <Field label="前端组件">
-              <input
-                className={inputClassName}
+              <Input
                 value={form.component}
                 onChange={(event) => setForm({ ...form, component: event.target.value })}
               />
@@ -455,42 +442,43 @@ export default function StandardMenuManagement() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="图标">
-              <input
-                className={inputClassName}
+              <Input
                 placeholder="🧩"
                 value={form.icon}
                 onChange={(event) => setForm({ ...form, icon: event.target.value })}
               />
             </Field>
             <Field label="排序">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
                 value={form.showOrder}
-                onChange={(event) => setForm({ ...form, showOrder: Number(event.target.value) })}
+                onChange={(value) => setForm({ ...form, showOrder: value ?? 0 })}
               />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="是否显示">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.visible}
-                onChange={(event) => setForm({ ...form, visible: Number(event.target.value) })}
-              >
-                <option value={1}>显示</option>
-                <option value={0}>隐藏</option>
-              </select>
+                onChange={(value) => setForm({ ...form, visible: value })}
+                options={[
+                  { value: 1, label: '显示' },
+                  { value: 0, label: '隐藏' },
+                ]}
+              />
             </Field>
           </div>
           {formError && <p className="text-sm text-red-500">{formError}</p>}
