@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button, Checkbox, DatePicker, Input, InputNumber, Pagination, Select } from 'antd';
 import dayjs from 'dayjs';
-import Modal from '@/components/Modal';
+import Modal from '@/components/modal';
 import {
   Field,
   StatusBadge,
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-} from '@/components/FormField';
+} from '@/components/form-field';
 import { moduleApi } from '@/services/module';
 import { getErrorMessage } from '@/services/request';
 import { tenantApi } from '@/services/tenant';

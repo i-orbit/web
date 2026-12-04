@@ -26,7 +26,7 @@ pipeline {
                     # 防止 Jenkins 任务不是从 web 仓库根目录检出
                     if [ ! -f package.json ] || [ ! -f package-lock.json ]; then
                         echo "ERROR: package.json / package-lock.json not found in $PWD"
-                        echo "请确认 Jenkins 任务从 web 仓库根目录检出，脚本路径为 ci/Jenkinsfile"
+                        echo "请确认 Jenkins 任务从 web 仓库根目录检出，脚本路径为 ci/jenkinsfile"
                         pwd
                         ls -la
                         exit 1
@@ -37,7 +37,7 @@ pipeline {
                     docker build \
                         --network=host \
                         --platform linux/amd64 \
-                        -f ci/Dockerfile.verify \
+                        -f ci/dockerfile.verify \
                         -t orbit/${SERVICE_NAME}:verify \
                         .
                 '''
@@ -50,7 +50,7 @@ pipeline {
                     docker build \
                         --network=host \
                         --platform linux/amd64 \
-                        -f ci/Dockerfile \
+                        -f ci/dockerfile \
                         -t orbit/${env.SERVICE_NAME}:${params.VERSION} \
                         .
                 """

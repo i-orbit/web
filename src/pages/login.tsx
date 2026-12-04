@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CaptchaModal from '@/components/CaptchaModal';
-import ConfirmDialog from '@/components/ConfirmDialog';
-import OrbitWordmark from '@/components/OrbitWordmark';
-import type { CaptchaAnswer } from '@/components/SliderCaptcha';
+import CaptchaModal from '@/components/captcha-modal';
+import ConfirmDialog from '@/components/confirm-dialog';
+import OrbitWordmark from '@/components/orbit-wordmark';
+import type { CaptchaAnswer } from '@/components/slider-captcha';
 import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
 import {
   beginAuthorization,

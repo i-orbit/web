@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Switch } from 'antd';
-import { Field, StatusBadge } from '@/components/FormField';
+import { Field, StatusBadge } from '@/components/form-field';
 import { getErrorMessage } from '@/services/request';
 import { userApi } from '@/services/user';
 import { useMenuStore } from '@/stores/menu';
