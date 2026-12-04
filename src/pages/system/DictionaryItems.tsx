@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -6,7 +7,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { dictionaryApi } from '@/services/dictionary';
 import { getErrorMessage } from '@/services/request';
@@ -319,18 +319,18 @@ export default function DictionaryItems() {
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-slate-500">字典分类</span>
-          <select
-            className={`${inputClassName} min-w-[240px]`}
+          <Select
+            style={{ width: 260 }}
             value={selectedCode}
-            onChange={(event) => setSelectedCode(event.target.value)}
-          >
-            <option value="">请选择字典分类</option>
-            {categories.map((item) => (
-              <option key={item.id} value={item.code}>
-                {item.name}（{item.code}）
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setSelectedCode(value)}
+            options={[
+              { value: '', label: '请选择字典分类' },
+              ...categories.map((item) => ({
+                value: item.code,
+                label: `${item.name}（${item.code}）`,
+              })),
+            ]}
+          />
         </div>
         {category && (
           <p className="mt-3 text-xs text-slate-500">
@@ -347,15 +347,10 @@ export default function DictionaryItems() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-end border-b border-slate-200 px-4 py-3">
-          <button
-            type="button"
-            className={buttonPrimaryClassName}
-            onClick={openCreate}
-            disabled={!selectedCode}
-          >
+        <div className="flex items-center border-b border-slate-200 px-4 py-2.5">
+          <Button type="primary" size="small" onClick={openCreate} disabled={!selectedCode}>
             新建字典项
-          </button>
+          </Button>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -418,15 +413,13 @@ export default function DictionaryItems() {
         <form id="item-form" className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
           <div className="grid grid-cols-2 gap-4">
             <Field label="字典项编码" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.code}
                 onChange={(event) => setForm({ ...form, code: event.target.value })}
               />
             </Field>
             <Field label="字典项名称" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
               />
@@ -434,60 +427,56 @@ export default function DictionaryItems() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="父级字典项">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.parentId}
-                onChange={(event) => setForm({ ...form, parentId: event.target.value })}
-              >
-                <option value="">无（根字典项）</option>
-                {parentOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, parentId: value })}
+                options={[
+                  { value: '', label: '无（根字典项）' },
+                  ...parentOptions.map((option) => ({ value: option.id, label: option.label })),
+                ]}
+              />
             </Field>
             <Field label="所属租户" hint="为空表示系统通用">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.tenantId}
-                onChange={(event) => setForm({ ...form, tenantId: event.target.value })}
-              >
-                <option value="">系统通用</option>
-                {tenants.map((tenant) => (
-                  <option key={tenant.id} value={tenant.id}>
-                    {tenant.name}（{tenant.code}）
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, tenantId: value })}
+                options={[
+                  { value: '', label: '系统通用' },
+                  ...tenants.map((tenant) => ({
+                    value: tenant.id,
+                    label: `${tenant.name}（${tenant.code}）`,
+                  })),
+                ]}
+              />
             </Field>
           </div>
           <Field label="描述">
-            <textarea
-              className={`${inputClassName} min-h-20`}
+            <Input.TextArea
+              rows={3}
               value={form.description}
               onChange={(event) => setForm({ ...form, description: event.target.value })}
             />
           </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="排序">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
                 value={form.displayOrder}
-                onChange={(event) =>
-                  setForm({ ...form, displayOrder: Number(event.target.value) })
-                }
+                onChange={(value) => setForm({ ...form, displayOrder: value ?? 0 })}
               />
             </Field>
           </div>

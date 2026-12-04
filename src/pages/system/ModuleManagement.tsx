@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -7,7 +8,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { moduleApi } from '@/services/module';
 import { getErrorMessage } from '@/services/request';
@@ -131,21 +131,23 @@ export default function ModuleManagement() {
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
-          <input
-            className={`${inputClassName} max-w-xs`}
+          <Input
+            allowClear
+            style={{ width: 280 }}
             placeholder="搜索编码 / 名称 / 描述"
             value={keywords}
             onChange={(event) => setKeywords(event.target.value)}
           />
-          <select
-            className={`${inputClassName} max-w-[140px]`}
+          <Select
+            style={{ width: 140 }}
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">全部状态</option>
-            <option value="1">启用</option>
-            <option value="0">禁用</option>
-          </select>
+            onChange={(value) => setStatus(value)}
+            options={[
+              { value: '', label: '全部状态' },
+              { value: '1', label: '启用' },
+              { value: '0', label: '禁用' },
+            ]}
+          />
         </div>
       </div>
 
@@ -156,11 +158,11 @@ export default function ModuleManagement() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <span className="text-sm text-slate-500">共 {filtered.length} 条</span>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+          <Button type="primary" size="small" onClick={openCreate}>
             新建模块
-          </button>
+          </Button>
+          <span className="text-xs text-slate-500">共 {filtered.length} 条</span>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -248,43 +250,42 @@ export default function ModuleManagement() {
       >
         <form id="module-form" className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
           <Field label="模块编码" required hint="保存后作为菜单关联标识，建议使用大写字母和下划线">
-            <input
-              className={inputClassName}
+            <Input
               value={form.code}
               onChange={(event) => setForm({ ...form, code: event.target.value })}
             />
           </Field>
           <Field label="模块名称" required>
-            <input
-              className={inputClassName}
+            <Input
               value={form.name}
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
           </Field>
           <Field label="模块描述">
-            <textarea
-              className={`${inputClassName} min-h-20`}
+            <Input.TextArea
+              rows={3}
               value={form.description || ''}
               onChange={(event) => setForm({ ...form, description: event.target.value })}
             />
           </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="排序">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
                 value={form.showOrder}
-                onChange={(event) => setForm({ ...form, showOrder: Number(event.target.value) })}
+                onChange={(value) => setForm({ ...form, showOrder: value ?? 0 })}
               />
             </Field>
           </div>

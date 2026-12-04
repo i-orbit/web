@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -13,7 +14,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { menuApi } from '@/services/menu';
 import { getErrorMessage } from '@/services/request';
@@ -98,9 +98,7 @@ function MenuCheckboxTree({
             className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm text-gray-700 hover:bg-gray-50"
             style={{ paddingLeft: `${8 + depth * 18}px` }}
           >
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-primary-500"
+            <Checkbox
               checked={checkedIds.has(node.id)}
               onChange={() => onToggle(node)}
             />
@@ -518,29 +516,25 @@ export default function MenuManagement() {
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
         <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
-          <input
-            className={`${inputClassName} max-w-xs`}
+          <Input
+            allowClear
+            style={{ width: 280 }}
             placeholder="搜索名称 / 编码 / 路由"
             value={keywordInput}
             onChange={(event) => setKeywordInput(event.target.value)}
           />
           {scope?.scope === 'NORMAL' && (
-            <select
-              className={`${inputClassName} max-w-[200px]`}
+            <Select
+              style={{ width: 200 }}
               value={moduleInput}
-              onChange={(event) => setModuleInput(event.target.value)}
-            >
-              <option value="">全部功能模块</option>
-              {scope.modules.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setModuleInput(value)}
+              options={[
+                { value: '', label: '全部功能模块' },
+                ...scope.modules.map((item) => ({ value: item.code, label: item.name })),
+              ]}
+            />
           )}
-          <button type="submit" className={buttonSecondaryClassName}>
-            查询
-          </button>
+          <Button htmlType="submit">查询</Button>
         </form>
       </div>
 
@@ -551,20 +545,15 @@ export default function MenuManagement() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-end gap-3 border-b border-slate-200 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2.5">
           {scope?.scope === 'NORMAL' && (
-            <button type="button" className={buttonSecondaryClassName} onClick={openRoleModal}>
+            <Button size="small" onClick={openRoleModal}>
               角色菜单授权
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={buttonPrimaryClassName}
-            onClick={openCreate}
-            disabled={!scope}
-          >
+          <Button type="primary" size="small" onClick={openCreate} disabled={!scope}>
             新建菜单
-          </button>
+          </Button>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -631,15 +620,13 @@ export default function MenuManagement() {
         <form id="menu-form" className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
           <div className="grid grid-cols-2 gap-4">
             <Field label="菜单编码" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.code}
                 onChange={(event) => setForm({ ...form, code: event.target.value })}
               />
             </Field>
             <Field label="菜单名称" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
               />
@@ -647,27 +634,24 @@ export default function MenuManagement() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="父级菜单">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.parentId}
-                onChange={(event) => setForm({ ...form, parentId: event.target.value })}
-              >
-                <option value="">无（根菜单）</option>
-                {parentOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => setForm({ ...form, parentId: value })}
+                options={[
+                  { value: '', label: '无（根菜单）' },
+                  ...parentOptions.map((option) => ({ value: option.id, label: option.label })),
+                ]}
+              />
             </Field>
             <Field label="菜单类型" hint={editing ? '创建后不可修改' : undefined}>
               {scope?.scope === 'NORMAL' ? (
-                <select
-                  className={inputClassName}
+                <Select
+                  style={{ width: '100%' }}
                   value={form.type}
                   disabled={!!editing}
-                  onChange={(event) => {
-                    const type = event.target.value as MenuType;
+                  onChange={(value) => {
+                    const type = value as MenuType;
                     setForm((current) => ({
                       ...current,
                       type,
@@ -675,38 +659,38 @@ export default function MenuManagement() {
                         type === 'CUSTOM' && current.target === '_self' ? '_blank' : current.target,
                     }));
                   }}
-                >
-                  <option value="NORMAL">正常菜单</option>
-                  {scope?.types?.includes('CUSTOM') && (
-                    <option value="CUSTOM">自定义菜单</option>
-                  )}
-                </select>
+                  options={[
+                    { value: 'NORMAL', label: '正常菜单' },
+                    ...(scope?.types?.includes('CUSTOM')
+                      ? [{ value: 'CUSTOM', label: '自定义菜单' }]
+                      : []),
+                  ]}
+                />
               ) : (
-                <input className={inputClassName} value="后台管理菜单" disabled />
+                <Input value="后台管理菜单" disabled />
               )}
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {form.type === 'NORMAL' && (
               <Field label="功能模块" required hint="租户需已开通该模块">
-                <select
-                  className={inputClassName}
+                <Select
+                  style={{ width: '100%' }}
                   value={form.moduleCode}
-                  onChange={(event) => setForm({ ...form, moduleCode: event.target.value })}
-                >
-                  <option value="">请选择功能模块</option>
-                  {(scope?.modules ?? []).map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.name}（{item.code}）
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setForm({ ...form, moduleCode: value })}
+                  options={[
+                    { value: '', label: '请选择功能模块' },
+                    ...(scope?.modules ?? []).map((item) => ({
+                      value: item.code,
+                      label: `${item.name}（${item.code}）`,
+                    })),
+                  ]}
+                />
               </Field>
             )}
             {form.type === 'CUSTOM' && (
               <Field label="外部链接地址" required hint="点击菜单后打开该地址">
-                <input
-                  className={inputClassName}
+                <Input
                   placeholder="https://example.com"
                   value={form.path}
                   onChange={(event) => setForm({ ...form, path: event.target.value })}
@@ -714,31 +698,28 @@ export default function MenuManagement() {
               </Field>
             )}
             <Field label="打开方式" hint={form.type === 'CUSTOM' ? '默认新窗口' : undefined}>
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.target}
-                onChange={(event) =>
-                  setForm({ ...form, target: event.target.value as MenuTarget })
-                }
-              >
-                <option value="_self">当前窗口</option>
-                <option value="_blank">新窗口</option>
-              </select>
+                onChange={(value) => setForm({ ...form, target: value as MenuTarget })}
+                options={[
+                  { value: '_self', label: '当前窗口' },
+                  { value: '_blank', label: '新窗口' },
+                ]}
+              />
             </Field>
           </div>
           {form.type !== 'CUSTOM' && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="前端路由">
-                <input
-                  className={inputClassName}
+                <Input
                   placeholder="/system/modules"
                   value={form.path}
                   onChange={(event) => setForm({ ...form, path: event.target.value })}
                 />
               </Field>
               <Field label="前端组件">
-                <input
-                  className={inputClassName}
+                <Input
                   value={form.component}
                   onChange={(event) => setForm({ ...form, component: event.target.value })}
                 />
@@ -747,42 +728,43 @@ export default function MenuManagement() {
           )}
           <div className="grid grid-cols-2 gap-4">
             <Field label="图标">
-              <input
-                className={inputClassName}
+              <Input
                 placeholder="🧩"
                 value={form.icon}
                 onChange={(event) => setForm({ ...form, icon: event.target.value })}
               />
             </Field>
             <Field label="排序">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
                 value={form.showOrder}
-                onChange={(event) => setForm({ ...form, showOrder: Number(event.target.value) })}
+                onChange={(value) => setForm({ ...form, showOrder: value ?? 0 })}
               />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="是否显示">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.visible}
-                onChange={(event) => setForm({ ...form, visible: Number(event.target.value) })}
-              >
-                <option value={1}>显示</option>
-                <option value={0}>隐藏</option>
-              </select>
+                onChange={(value) => setForm({ ...form, visible: value })}
+                options={[
+                  { value: 1, label: '显示' },
+                  { value: 0, label: '隐藏' },
+                ]}
+              />
             </Field>
           </div>
           {formError && <p className="text-sm text-red-500">{formError}</p>}
@@ -817,18 +799,18 @@ export default function MenuManagement() {
       >
         <div className="space-y-4">
           <Field label="角色" required>
-            <select
-              className={inputClassName}
+            <Select
+              style={{ width: '100%' }}
               value={roleId}
-              onChange={(event) => void handleRoleSelect(event.target.value)}
-            >
-              <option value="">请选择角色</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}（{role.code}）
-                </option>
-              ))}
-            </select>
+              onChange={(value) => void handleRoleSelect(value)}
+              options={[
+                { value: '', label: '请选择角色' },
+                ...roles.map((role) => ({
+                  value: role.id,
+                  label: `${role.name}（${role.code}）`,
+                })),
+              ]}
+            />
           </Field>
           {roleLoading && <p className="text-sm text-gray-400">加载角色菜单...</p>}
           {roleId && !roleLoading && (

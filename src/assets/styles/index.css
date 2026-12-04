@@ -34,3 +34,11 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* 弹窗标题栏中的操作按钮：保证与标题栏高度协调 */
+.modal-header-actions > button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 4px;
+}

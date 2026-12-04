@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -6,7 +7,6 @@ import {
   buttonLinkClassName,
   buttonPrimaryClassName,
   buttonSecondaryClassName,
-  inputClassName,
 } from '@/components/FormField';
 import { dictionaryApi } from '@/services/dictionary';
 import { getErrorMessage } from '@/services/request';
@@ -259,11 +259,11 @@ export default function DictionaryCategories() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <span className="text-sm text-slate-500">共 {categories.length} 条</span>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5">
+          <Button type="primary" size="small" onClick={openCreate}>
             新建分类
-          </button>
+          </Button>
+          <span className="text-xs text-slate-500">共 {categories.length} 条</span>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
@@ -328,70 +328,65 @@ export default function DictionaryCategories() {
         >
           <div className="grid grid-cols-2 gap-4">
             <Field label="分类编码" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.code}
                 onChange={(event) => setForm({ ...form, code: event.target.value })}
               />
             </Field>
             <Field label="分类名称" required>
-              <input
-                className={inputClassName}
+              <Input
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
               />
             </Field>
           </div>
           <Field label="父级分类">
-            <select
-              className={inputClassName}
+            <Select
+              style={{ width: '100%' }}
               value={form.parentId}
-              onChange={(event) => setForm({ ...form, parentId: event.target.value })}
-            >
-              <option value="">无（根分类）</option>
-              {parentOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}（{item.code}）
-                </option>
-              ))}
-            </select>
+              onChange={(value) => setForm({ ...form, parentId: value })}
+              options={[
+                { value: '', label: '无（根分类）' },
+                ...parentOptions.map((item) => ({
+                  value: item.id,
+                  label: `${item.name}（${item.code}）`,
+                })),
+              ]}
+            />
           </Field>
           <Field label="描述">
-            <textarea
-              className={`${inputClassName} min-h-20`}
+            <Input.TextArea
+              rows={3}
               value={form.description}
               onChange={(event) => setForm({ ...form, description: event.target.value })}
             />
           </Field>
           <div className="grid grid-cols-3 gap-4">
             <Field label="状态">
-              <select
-                className={inputClassName}
+              <Select
+                style={{ width: '100%' }}
                 value={form.status}
-                onChange={(event) => setForm({ ...form, status: Number(event.target.value) })}
-              >
-                <option value={1}>启用</option>
-                <option value={0}>禁用</option>
-              </select>
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 1, label: '启用' },
+                  { value: 0, label: '禁用' },
+                ]}
+              />
             </Field>
             <Field label="排序">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={0}
                 value={form.displayOrder}
-                onChange={(event) =>
-                  setForm({ ...form, displayOrder: Number(event.target.value) })
-                }
+                onChange={(value) => setForm({ ...form, displayOrder: value ?? 0 })}
               />
             </Field>
             <Field label="最大层级" hint="-1 表示不限制">
-              <input
-                type="number"
-                className={inputClassName}
+              <InputNumber
+                style={{ width: '100%' }}
+                min={-1}
                 value={form.maxAllowedLevel}
-                onChange={(event) =>
-                  setForm({ ...form, maxAllowedLevel: Number(event.target.value) })
-                }
+                onChange={(value) => setForm({ ...form, maxAllowedLevel: value ?? -1 })}
               />
             </Field>
           </div>
