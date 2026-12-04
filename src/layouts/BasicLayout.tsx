@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  AppstoreOutlined,
+  BankOutlined,
   DownOutlined,
   IdcardOutlined,
   LockOutlined,
@@ -8,17 +10,30 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SettingOutlined,
-  AppstoreOutlined,
 } from '@ant-design/icons';
-import { Avatar, Button, Dropdown, Layout, Menu, Tag, type MenuProps } from 'antd';
+import {
+  Avatar,
+  Breadcrumb,
+  Button,
+  Divider,
+  Dropdown,
+  Layout,
+  Menu,
+  Select,
+  Tag,
+  type BreadcrumbProps,
+  type MenuProps,
+} from 'antd';
 import OrbitWordmark from '@/components/OrbitWordmark';
 import { logout } from '@/services/auth';
 import { userApi } from '@/services/user';
 import { useMenuStore } from '@/stores/menu';
 import type { MenuNode } from '@/types/menu';
-import type { AuthenticatedUser } from '@/types/user';
+import type { AuthenticatedUser, EntityReference } from '@/types/user';
 
 const SIDEBAR_COLLAPSED_KEY = 'orbit.layout.sidebarCollapsed';
+
+const ORGANIZATION_VIEW_KEY = 'orbit.view.organizationId';
 
 const PAGE_TITLES: Array<[string, string]> = [
   ['/system/modules', '功能模块管理'],
@@ -43,6 +58,14 @@ function readSidebarCollapsed(): boolean {
     return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
   } catch {
     return false;
+  }
+}
+
+function readOrganizationView(): string {
+  try {
+    return localStorage.getItem(ORGANIZATION_VIEW_KEY) || '';
+  } catch {
+    return '';
   }
 }
 
@@ -97,6 +120,8 @@ export default function BasicLayout() {
   const [collapsed, setCollapsed] = useState(readSidebarCollapsed);
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
+  const [organizations, setOrganizations] = useState<EntityReference[]>([]);
+  const [organizationId, setOrganizationId] = useState(readOrganizationView);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -127,14 +152,36 @@ export default function BasicLayout() {
   const navMenus = useMemo(() => flattenAdminRoots(menus), [menus]);
   const pageTitle = resolvePageTitle(location.pathname);
 
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
+    let cancelled = false;
+    userApi
+      .get(user.id)
+      .then((profile) => {
+        if (cancelled) {
+          return;
+        }
+        const orgs = (profile.organizations ?? []).filter((org) => org.id && org.name);
+        setOrganizations(orgs);
+        setOrganizationId((current) => {
+          const fallback = isAdmin ? 'platform' : profile.defaultOrganization?.id || 'all';
+          const allowed = new Set<string>([
+            isAdmin ? 'platform' : 'all',
+            ...orgs.map((org) => org.id),
+          ]);
+          return allowed.has(current) ? current : fallback;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, isAdmin]);
+
   const menuItems = useMemo<MenuProps['items']>(() => {
-    const items: NonNullable<MenuProps['items']> = [
-      {
-        key: 'dashboard',
-        icon: <AppstoreOutlined />,
-        label: <Link to="/">工作台</Link>,
-      },
-    ];
+    const items: NonNullable<MenuProps['items']> = [];
     const businessItems = toMenuItems(navMenus);
     if (businessItems.length > 0) {
       if (collapsed) {
@@ -161,9 +208,6 @@ export default function BasicLayout() {
   }, [navMenus, scope, collapsed]);
 
   const selectedKeys = useMemo(() => {
-    if (location.pathname === '/') {
-      return ['dashboard'];
-    }
     if (location.pathname === '/system/menus') {
       return ['system-menus'];
     }
@@ -185,6 +229,54 @@ export default function BasicLayout() {
     setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
   }, [navMenus, collapsed]);
 
+  const breadcrumbItems = useMemo<NonNullable<BreadcrumbProps['items']>>(() => {
+    const pathname = location.pathname;
+    const items: NonNullable<BreadcrumbProps['items']> = [
+      { title: <Link to="/">工作台</Link> },
+    ];
+    if (pathname === '/' || pathname === '') {
+      return items;
+    }
+    if (pathname.startsWith('/system/modules/') && pathname.endsWith('/standard-menus')) {
+      items.push({ title: <Link to="/system/modules">功能模块管理</Link> });
+      items.push({ title: '标准功能菜单' });
+      return items;
+    }
+    if (pathname === '/account') {
+      items.push({ title: '个人中心' });
+      return items;
+    }
+    if (pathname === '/system/menus') {
+      items.push({ title: '菜单管理' });
+      return items;
+    }
+    const all = flattenMenuTree(navMenus);
+    const match = all
+      .filter((node) => Boolean(node.path))
+      .sort((left, right) => (right.path?.length ?? 0) - (left.path?.length ?? 0))
+      .find((node) => pathname === node.path || pathname.startsWith(`${node.path}/`));
+    if (match) {
+      const byId = new Map(all.map((node) => [node.id, node]));
+      const chain: MenuNode[] = [];
+      const seen = new Set<string>();
+      let cursor: MenuNode | undefined = match;
+      while (cursor && !seen.has(cursor.id)) {
+        seen.add(cursor.id);
+        chain.unshift(cursor);
+        cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
+      }
+      chain.forEach((node, index) => {
+        const isLast = index === chain.length - 1;
+        items.push({
+          title: isLast ? node.name : <Link to={node.path || '#'}>{node.name}</Link>,
+        });
+      });
+      return items;
+    }
+    items.push({ title: pageTitle });
+    return items;
+  }, [location.pathname, navMenus, pageTitle]);
+
   const userMenuItems = useMemo<MenuProps['items']>(
     () => [
       { key: 'profile', icon: <IdcardOutlined />, label: '个人信息' },
@@ -195,6 +287,24 @@ export default function BasicLayout() {
     ],
     [],
   );
+
+  const organizationOptions = useMemo(() => {
+    const options: Array<{ value: string; label: string }> = [
+      { value: isAdmin ? 'platform' : 'all', label: isAdmin ? '平台视角' : '全部组织' },
+    ];
+    organizations.forEach((organization) => {
+      if (organization.id && organization.name) {
+        options.push({ value: organization.id, label: organization.name });
+      }
+    });
+    return options;
+  }, [isAdmin, organizations]);
+
+  const selectedOrganization = organizationOptions.some(
+    (option) => option.value === organizationId,
+  )
+    ? organizationId
+    : organizationOptions[0]?.value;
 
   function toggleCollapsed() {
     setCollapsed((current) => {
@@ -208,6 +318,15 @@ export default function BasicLayout() {
     });
   }
 
+  function handleOrganizationChange(value: string) {
+    setOrganizationId(value);
+    try {
+      localStorage.setItem(ORGANIZATION_VIEW_KEY, value);
+    } catch {
+      // localStorage 不可用时仅保留当前会话状态
+    }
+  }
+
   function handleUserMenuClick({ key }: { key: string }) {
     if (key === 'logout') {
       void logout();
@@ -217,7 +336,6 @@ export default function BasicLayout() {
   }
 
   const userInitial = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
-  const roleLabel = isAdmin ? '超级管理员' : scope?.scope === 'NORMAL' ? '租户管理员' : '用户';
 
   return (
     <Layout className="h-screen">
@@ -286,20 +404,47 @@ export default function BasicLayout() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
+            gap: 12,
             height: 64,
-            padding: '0 24px',
+            padding: '0 20px',
             background: '#ffffff',
             borderBottom: '1px solid #e2e8f0',
           }}
         >
-          <div className="flex min-w-0 items-center gap-3">
-            <h1 className="truncate text-base font-semibold text-slate-900">{pageTitle}</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/"
+              className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors ${
+                location.pathname === '/'
+                  ? 'bg-slate-100 font-medium text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <AppstoreOutlined />
+              工作台
+            </Link>
+            <Divider type="vertical" style={{ margin: 0 }} />
+            <div className="flex items-center gap-1" title="组织视角">
+              <BankOutlined style={{ color: '#94a3b8', fontSize: 14 }} />
+              <Select
+                size="small"
+                variant="borderless"
+                value={selectedOrganization}
+                options={organizationOptions}
+                onChange={handleOrganizationChange}
+                popupMatchSelectWidth={false}
+                style={{ minWidth: 110, fontSize: 13 }}
+              />
+            </div>
             {isAdmin && (
               <Tag color="gold" style={{ marginInlineEnd: 0 }}>
                 后台系统
               </Tag>
             )}
+          </div>
+
+          <div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
+            <Breadcrumb items={breadcrumbItems} />
           </div>
 
           <Dropdown
@@ -309,20 +454,22 @@ export default function BasicLayout() {
           >
             <button
               type="button"
-              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-slate-50"
+              className="flex shrink-0 cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-slate-50"
             >
               <Avatar
                 size={32}
                 src={user?.avatar || undefined}
-                style={{ backgroundColor: '#e2e8f0', color: '#475569', fontWeight: 600 }}
+                style={{
+                  background: 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.15)',
+                }}
               >
                 {userInitial}
               </Avatar>
-              <span className="hidden text-right sm:block">
-                <span className="block max-w-32 truncate text-sm font-medium text-slate-800">
-                  {user?.name || '当前用户'}
-                </span>
-                <span className="block text-xs text-slate-500">{roleLabel}</span>
+              <span className="hidden max-w-36 truncate text-sm font-medium text-slate-800 sm:block">
+                {user?.name || user?.username || '当前用户'}
               </span>
               <DownOutlined style={{ fontSize: 10, color: '#94a3b8' }} />
             </button>
