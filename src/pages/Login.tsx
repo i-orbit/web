@@ -5,7 +5,13 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import OrbitWordmark from '@/components/OrbitWordmark';
 import type { CaptchaAnswer } from '@/components/SliderCaptcha';
 import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
-import { beginAuthorization, consumeReturnTo, isAuthenticated } from '@/services/oauth';
+import {
+  beginAuthorization,
+  consumeAuthNotice,
+  consumeReturnTo,
+  isAuthenticated,
+  type AuthNoticeReason,
+} from '@/services/oauth';
 import loginBg from '@/assets/images/login3.jpg';
 
 interface FormErrors {
@@ -20,6 +26,35 @@ interface LoginCredentials {
 
 interface PendingLogin extends LoginCredentials {
   captcha: CaptchaAnswer;
+}
+
+const AUTH_NOTICE_MESSAGES: Record<AuthNoticeReason, string> = {
+  expired: '登录状态已失效，请重新登录。',
+  session_replaced: '您的账号已在其他位置登录，当前会话已失效，请重新登录。',
+};
+
+function resolveAuthNotice(): AuthNoticeReason | null {
+  const params = new URLSearchParams(window.location.search);
+  const reasonFromUrl = params.get('reason');
+  const reasonFromStorage = consumeAuthNotice();
+
+  let reason: AuthNoticeReason | null = null;
+  if (reasonFromUrl === 'session_replaced' || reasonFromStorage === 'session_replaced') {
+    reason = 'session_replaced';
+  } else if (reasonFromUrl === 'expired' || reasonFromStorage === 'expired') {
+    reason = 'expired';
+  }
+
+  if (reasonFromUrl) {
+    params.delete('reason');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}`,
+    );
+  }
+  return reason;
 }
 
 export default function Login() {
@@ -41,6 +76,14 @@ export default function Login() {
       return;
     }
     checkedAuthentication.current = true;
+
+    const notice = resolveAuthNotice();
+    if (notice) {
+      setServerError(AUTH_NOTICE_MESSAGES[notice]);
+      // 会话已被服务端判定失效，即使本地残留 token 也停留在登录页
+      return;
+    }
+
     if (isAuthenticated()) {
       navigate(consumeReturnTo('/'), { replace: true });
     }

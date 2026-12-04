@@ -4,7 +4,12 @@ import {
   beginAuthorization,
   completeAuthorization,
   consumeReturnTo,
+  getAccessToken,
   isAuthenticated,
+  redirectToLogin,
+  SessionReplacedError,
+  setAuthNotice,
+  silentAuthorization,
 } from '@/services/oauth';
 
 type Status = 'loading' | 'ready' | 'error';
@@ -51,6 +56,17 @@ export default function AuthGuard() {
 
     if (isAuthenticated()) {
       setStatus('ready');
+      return;
+    }
+
+    // 本地残留了已过期的 token：先静默续期，失败再回登录页并提示
+    if (getAccessToken()) {
+      silentAuthorization()
+        .then(() => setStatus('ready'))
+        .catch((err: unknown) => {
+          setAuthNotice(err instanceof SessionReplacedError ? 'session_replaced' : 'expired');
+          redirectToLogin();
+        });
       return;
     }
 

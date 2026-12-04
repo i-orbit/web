@@ -2,12 +2,22 @@ import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestCo
 import {
   clearTokens,
   getAccessToken,
+  getAccessTokenExpiresAt,
+  isAccessTokenExpired,
   redirectToLogin,
+  SessionReplacedError,
   silentAuthorization,
+  type AuthNoticeReason,
 } from '@/services/oauth';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retried?: boolean;
+}
+
+interface ProblemDetails {
+  code?: string;
+  detail?: string;
+  title?: string;
 }
 
 export interface HttpClient {
@@ -27,13 +37,49 @@ function unwrapResponse<T>(request: Promise<unknown>): Promise<T> {
 
 let redirectingToLogin = false;
 
-function handleLoginRequired(): void {
+/**
+ * 后端认证失败的稳定错误码。旧版本后端会把无效 token 映射为 400，
+ * 这里同时兼容，避免升级期间仍然无法触发重新登录。
+ */
+const AUTHENTICATION_ERROR_CODES = new Set([
+  'AUTHENTICATION_REQUIRED',
+  'AUTHENTICATION_FAILED',
+  'OAUTH2_AUTHENTICATION_ERROR',
+  'CREDENTIALS_EXPIRED',
+]);
+
+function isAuthenticationFailure(error: AxiosError): boolean {
+  if (error.response?.status === 401) {
+    return true;
+  }
+  if (error.response?.status === 400) {
+    const code = (error.response.data as ProblemDetails | undefined)?.code;
+    return code !== undefined && AUTHENTICATION_ERROR_CODES.has(code);
+  }
+  return false;
+}
+
+function resolveAuthNoticeReason(
+  renewError: unknown,
+  wasTokenExpired: boolean,
+): AuthNoticeReason {
+  if (renewError instanceof SessionReplacedError) {
+    return 'session_replaced';
+  }
+  // token 尚未到期却被服务端拒绝，通常是被其他位置的登录挤下线
+  if (!wasTokenExpired && getAccessTokenExpiresAt() !== null) {
+    return 'session_replaced';
+  }
+  return 'expired';
+}
+
+function handleLoginRequired(reason: AuthNoticeReason = 'expired'): void {
   if (redirectingToLogin) {
     return;
   }
   redirectingToLogin = true;
   clearTokens();
-  redirectToLogin();
+  redirectToLogin(reason);
 }
 
 function createClient(baseURL: string): HttpClient {
@@ -62,17 +108,24 @@ function createClient(baseURL: string): HttpClient {
     (response) => response.data,
     async (error: AxiosError) => {
       const config = error.config as RetryableRequestConfig | undefined;
-      if (error.response?.status !== 401 || !config || config._retried) {
+      if (!isAuthenticationFailure(error) || !config) {
+        return Promise.reject(error);
+      }
+
+      // 已续期重试过仍然认证失败，不再循环，直接要求重新登录
+      if (config._retried) {
+        handleLoginRequired('expired');
         return Promise.reject(error);
       }
 
       // access_token 过期时先尝试用授权服务器的登录会话静默续期，避免整页跳转
+      const wasTokenExpired = isAccessTokenExpired();
       config._retried = true;
       try {
         await silentAuthorization();
         return instance.request(config);
-      } catch {
-        handleLoginRequired();
+      } catch (renewError) {
+        handleLoginRequired(resolveAuthNoticeReason(renewError, wasTokenExpired));
         return Promise.reject(error);
       }
     },
@@ -94,12 +147,6 @@ export const iamClient = createClient(iamBaseUrl);
 export const coreClient = createClient(coreBaseUrl);
 
 export const apiClient = createClient(import.meta.env.VITE_API_BASE_URL || '/api');
-
-interface ProblemDetails {
-  code?: string;
-  detail?: string;
-  title?: string;
-}
 
 /**
  * 从后端 ProblemDetails 响应中提取可展示的错误信息。

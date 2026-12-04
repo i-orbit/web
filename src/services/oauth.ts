@@ -15,8 +15,13 @@ const EXPIRES_AT_KEY = 'expires_at';
 const CODE_VERIFIER_KEY = 'oauth_code_verifier';
 const STATE_KEY = 'oauth_state';
 const RETURN_TO_KEY = 'oauth_return_to';
+const AUTH_NOTICE_KEY = 'orbit.auth.notice';
 
 const LOGIN_PATH = '/login';
+
+const EXPIRY_SKEW_MS = 30 * 1000;
+
+export type AuthNoticeReason = 'expired' | 'session_replaced';
 
 export interface TokenResponse {
   access_token: string;
@@ -36,12 +41,50 @@ export class LoginRequiredError extends Error {
   }
 }
 
+/**
+ * 当前登录会话已被其他位置的登录替换。
+ */
+export class SessionReplacedError extends LoginRequiredError {
+  constructor(message = '账号已在其他位置登录') {
+    super(message);
+    this.name = 'SessionReplacedError';
+  }
+}
+
 export function getAccessToken(): string | null {
   return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
+export function getAccessTokenExpiresAt(): number | null {
+  const value = Number(localStorage.getItem(EXPIRES_AT_KEY));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+export function isAccessTokenExpired(now = Date.now()): boolean {
+  const expiresAt = getAccessTokenExpiresAt();
+  return expiresAt !== null && now + EXPIRY_SKEW_MS >= expiresAt;
+}
+
 export function isAuthenticated(): boolean {
-  return Boolean(getAccessToken());
+  return Boolean(getAccessToken()) && !isAccessTokenExpired();
+}
+
+export function setAuthNotice(reason: AuthNoticeReason): void {
+  try {
+    sessionStorage.setItem(AUTH_NOTICE_KEY, reason);
+  } catch {
+    // sessionStorage 不可用时仅依赖跳转参数
+  }
+}
+
+export function consumeAuthNotice(): AuthNoticeReason | null {
+  try {
+    const value = sessionStorage.getItem(AUTH_NOTICE_KEY);
+    sessionStorage.removeItem(AUTH_NOTICE_KEY);
+    return value === 'expired' || value === 'session_replaced' ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export function clearTokens(): void {
@@ -165,7 +208,10 @@ export function rememberCurrentLocation(): void {
 /**
  * 会话已失效时跳转登录页，并保留当前页面作为登录后的返回地址。
  */
-export function redirectToLogin(): void {
+export function redirectToLogin(reason?: AuthNoticeReason): void {
+  if (reason) {
+    setAuthNotice(reason);
+  }
   if (window.location.pathname === LOGIN_PATH) {
     return;
   }
@@ -304,6 +350,9 @@ async function doSilentAuthorization(): Promise<void> {
   // 授权服务器会 302 回 redirect_uri，最终响应的 URL 上带有 code / state
   const finalUrl = new URL(response.url, window.location.origin);
   const params = finalUrl.searchParams;
+  if (params.get('reason') === 'session_replaced') {
+    throw new SessionReplacedError();
+  }
   const oauthError = params.get('error');
   if (oauthError) {
     throw new LoginRequiredError(params.get('error_description') || oauthError);
