@@ -37,7 +37,7 @@ pipeline {
                     docker build \
                         --network=host \
                         --platform linux/amd64 \
-                        -f ci/dockerfile.verify \
+                        -f ci/Dockerfile.Verify \
                         -t orbit/${SERVICE_NAME}:verify \
                         .
                 '''
@@ -50,7 +50,7 @@ pipeline {
                     docker build \
                         --network=host \
                         --platform linux/amd64 \
-                        -f ci/dockerfile \
+                        -f ci/Dockerfile \
                         -t orbit/${env.SERVICE_NAME}:${params.VERSION} \
                         .
                 """
