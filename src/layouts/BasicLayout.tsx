@@ -24,9 +24,11 @@ import {
 } from 'antd';
 import OrbitWordmark from '@/components/OrbitWordmark';
 import { logout } from '@/services/auth';
+import { tenantApi } from '@/services/tenant';
 import { userApi } from '@/services/user';
 import { useMenuStore } from '@/stores/menu';
 import type { MenuNode } from '@/types/menu';
+import type { Tenant } from '@/types/tenant';
 import type { AuthenticatedUser, EntityReference } from '@/types/user';
 
 const SIDEBAR_COLLAPSED_KEY = 'orbit.layout.sidebarCollapsed';
@@ -80,19 +82,6 @@ function flattenMenuTree(nodes: MenuNode[]): MenuNode[] {
   return nodes.flatMap((node) => [node, ...flattenMenuTree(node.children)]);
 }
 
-function findAncestorKeys(nodes: MenuNode[], targetId: string): string[] | null {
-  for (const node of nodes) {
-    if (node.id === targetId) {
-      return [];
-    }
-    const children = findAncestorKeys(node.children, targetId);
-    if (children) {
-      return [node.id, ...children];
-    }
-  }
-  return null;
-}
-
 function menuLabel(node: MenuNode) {
   if (!node.path) {
     return node.name;
@@ -133,6 +122,7 @@ export default function BasicLayout() {
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   const [organizations, setOrganizations] = useState<EntityReference[]>([]);
   const [organizationId, setOrganizationId] = useState(readOrganizationView);
+  const [tenant, setTenant] = useState<Tenant | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -191,10 +181,35 @@ export default function BasicLayout() {
     };
   }, [user?.id, isAdmin]);
 
+  useEffect(() => {
+    if (!user?.id || isAdmin) {
+      setTenant(null);
+      return;
+    }
+    let cancelled = false;
+    tenantApi
+      .current()
+      .then((result) => {
+        if (!cancelled) {
+          setTenant(result);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, isAdmin]);
+
   const menuItems = useMemo<MenuProps['items']>(() => {
     const items: NonNullable<MenuProps['items']> = [];
     const businessItems = toMenuItems(navMenus);
-    items.push(...businessItems);
+    if (businessItems.length > 0) {
+      if (collapsed) {
+        items.push(...businessItems);
+      } else {
+        items.push({ type: 'group', label: '业务菜单', children: businessItems });
+      }
+    }
     if (scope?.scope === 'NORMAL') {
       const systemItems: NonNullable<MenuProps['items']> = [
         {
@@ -227,14 +242,12 @@ export default function BasicLayout() {
   }, [location.pathname, navMenus]);
 
   useEffect(() => {
-    if (collapsed || selectedKeys.length === 0) {
+    if (collapsed) {
       return;
     }
-    const keys = findAncestorKeys(navMenus, selectedKeys[0]);
-    if (keys) {
-      setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
-    }
-  }, [selectedKeys, navMenus, collapsed]);
+    const keys = navMenus.filter((node) => node.children.length > 0).map((node) => node.id);
+    setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
+  }, [navMenus, collapsed]);
 
   const breadcrumbItems = useMemo<NonNullable<BreadcrumbProps['items']>>(() => {
     const pathname = location.pathname;
@@ -348,14 +361,14 @@ export default function BasicLayout() {
     <Layout className="h-screen">
       <Layout.Sider
         theme="dark"
-        width={160}
-        collapsedWidth={56}
+        width={240}
+        collapsedWidth={64}
         collapsed={collapsed}
         trigger={null}
-        style={{ background: '#252c48' }}
+        style={{ background: '#0f172a' }}
       >
-        <div className="flex h-full flex-col" style={{ background: '#252c48' }}>
-          <div className="flex h-11 shrink-0 items-center border-b border-white/5 px-3">
+        <div className="flex h-full flex-col bg-slate-900">
+          <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 px-3">
             {collapsed ? (
               <Button
                 type="text"
@@ -363,24 +376,48 @@ export default function BasicLayout() {
                 icon={<MenuUnfoldOutlined />}
                 onClick={toggleCollapsed}
                 title="展开侧边栏"
-                style={{ margin: '0 auto', color: '#9aa2b8' }}
+                style={{ margin: '0 auto', color: '#94a3b8' }}
               />
             ) : (
               <>
-                <OrbitWordmark theme="dark" className="h-6 w-auto" />
+                <OrbitWordmark
+                  theme="dark"
+                  className={isAdmin ? 'h-8 w-auto' : 'h-6 w-auto'}
+                />
+                {isAdmin ? (
+                  <Tag color="gold" style={{ marginInlineEnd: 0 }}>
+                    后台
+                  </Tag>
+                ) : (
+                  tenant?.name && (
+                    <Tag
+                      color="blue"
+                      title={tenant.name}
+                      style={{
+                        marginInlineEnd: 0,
+                        maxWidth: 72,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        verticalAlign: 'middle',
+                      }}
+                    >
+                      {tenant.name}
+                    </Tag>
+                  )
+                )}
                 <Button
                   type="text"
                   size="small"
                   icon={<MenuFoldOutlined />}
                   onClick={toggleCollapsed}
                   title="收起侧边栏"
-                  style={{ marginLeft: 'auto', color: '#9aa2b8' }}
+                  style={{ marginLeft: 'auto', color: '#94a3b8' }}
                 />
               </>
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto py-1">
+          <div className="flex-1 overflow-y-auto py-2">
             <Menu
               theme="dark"
               mode="inline"
@@ -394,7 +431,7 @@ export default function BasicLayout() {
           </div>
 
           {!collapsed && (
-            <div className="border-t border-white/5 px-3 py-2 text-[10px] text-[#6b7590]">
+            <div className="border-t border-slate-800 px-4 py-3 text-[11px] text-slate-500">
               Orbit 智慧运营管理平台
             </div>
           )}
@@ -440,14 +477,6 @@ export default function BasicLayout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {isAdmin && (
-              <Tag
-                color="gold"
-                style={{ marginInlineEnd: 0, fontSize: 11, lineHeight: '18px' }}
-              >
-                后台系统
-              </Tag>
-            )}
             <Dropdown
               trigger={['click']}
               placement="bottomRight"

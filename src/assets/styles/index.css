@@ -131,41 +131,25 @@ body {
   background: transparent;
 }
 
-/* 侧栏分组标题 */
-.ant-menu-dark .ant-menu-item-group-title {
-  padding: 10px 16px 4px;
-  color: #6b7590;
-  font-size: 11px;
-}
-
 /* ---------- 弹窗 ---------- */
 
-.orbit-modal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 30px;
-  padding: 10px 16px 14px;
-  border-top: 1px solid #eaeaea;
-}
-
-.orbit-modal-footer > button {
-  min-width: 130px;
-  height: 30px;
-  padding: 0 16px;
+.orbit-modal-header-actions > button {
+  min-width: 96px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 3px;
   font-size: 13px;
   font-weight: 400;
 }
 
-/* 参考项目弹窗：取消按钮为浅灰填充 */
-.orbit-modal-footer > button:first-child:not(:last-child) {
+/* 弹窗标题栏操作按钮：取消为浅灰填充 */
+.orbit-modal-header-actions > button:first-child:not(:last-child) {
   border-color: #eaeaea;
   background: #eaeaea;
   color: #515a6e;
 }
 
-.orbit-modal-footer > button:first-child:not(:last-child):hover {
+.orbit-modal-header-actions > button:first-child:not(:last-child):hover {
   border-color: #eee;
   background: #eee;
   color: #333;
