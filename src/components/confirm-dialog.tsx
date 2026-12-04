@@ -27,7 +27,7 @@ export default function ConfirmDialog({
     <Modal
       open={open}
       title={title}
-      onClose={onCancel}
+      onCancel={onCancel}
       footer={
         <>
           <button
