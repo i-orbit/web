@@ -182,10 +182,11 @@ export default function Login() {
   return (
       <div className="flex h-screen overflow-hidden">
         {/* Left — Brand panel */}
-        <div className="relative hidden w-[42%] lg:flex flex-col justify-between overflow-hidden select-none">
+        <div className="relative hidden w-[42%] lg:flex flex-col justify-between overflow-hidden select-none bg-primary-950">
           <img
               src={loginBg}
               alt=""
+              fetchPriority="high"
               className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-br from-primary-900/85 via-primary-800/70 to-slate-900/80" />
