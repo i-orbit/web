@@ -252,13 +252,6 @@ export default function DictionaryCategories() {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3">
-        <span className="text-sm text-slate-500">共 {categories.length} 条</span>
-        <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
-          新建分类
-        </button>
-      </div>
-
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           {error}
@@ -266,6 +259,12 @@ export default function DictionaryCategories() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <span className="text-sm text-slate-500">共 {categories.length} 条</span>
+          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+            新建分类
+          </button>
+        </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>

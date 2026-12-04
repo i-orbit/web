@@ -295,8 +295,21 @@ export default function StandardMenuManagement() {
 
   return (
     <div>
-      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+
+      {(error || message) && (
+        <div
+          className={`mb-4 rounded-lg border px-4 py-3 text-sm ${
+            error
+              ? 'border-red-200 bg-red-50 text-red-600'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-600'
+          }`}
+        >
+          {error || message}
+        </div>
+      )}
+
+      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <p className="text-sm text-slate-500">
             {module ? `${module.name}（${module.code}）` : moduleCode}
             <span className="mx-2 text-slate-300">·</span>
@@ -316,21 +329,6 @@ export default function StandardMenuManagement() {
             </button>
           </div>
         </div>
-      </div>
-
-      {(error || message) && (
-        <div
-          className={`mb-4 rounded-lg border px-4 py-3 text-sm ${
-            error
-              ? 'border-red-200 bg-red-50 text-red-600'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-600'
-          }`}
-        >
-          {error || message}
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>

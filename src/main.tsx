@@ -11,6 +11,7 @@ const antdTheme: ThemeConfig = {
     colorPrimary: '#339af0',
     colorLink: '#228be6',
     borderRadius: 4,
+    fontSize: 14,
     colorBgLayout: '#f1f5f9',
     fontFamily:
       "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",

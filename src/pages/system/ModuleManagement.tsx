@@ -130,28 +130,22 @@ export default function ModuleManagement() {
   return (
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-1 flex-wrap items-center gap-3">
-            <input
-              className={`${inputClassName} max-w-xs`}
-              placeholder="搜索编码 / 名称 / 描述"
-              value={keywords}
-              onChange={(event) => setKeywords(event.target.value)}
-            />
-            <select
-              className={`${inputClassName} max-w-[140px]`}
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">全部状态</option>
-              <option value="1">启用</option>
-              <option value="0">禁用</option>
-            </select>
-            <span className="text-sm text-gray-400">共 {filtered.length} 条</span>
-          </div>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
-            新建模块
-          </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            className={`${inputClassName} max-w-xs`}
+            placeholder="搜索编码 / 名称 / 描述"
+            value={keywords}
+            onChange={(event) => setKeywords(event.target.value)}
+          />
+          <select
+            className={`${inputClassName} max-w-[140px]`}
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="">全部状态</option>
+            <option value="1">启用</option>
+            <option value="0">禁用</option>
+          </select>
         </div>
       </div>
 
@@ -162,6 +156,12 @@ export default function ModuleManagement() {
       )}
 
       <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <span className="text-sm text-slate-500">共 {filtered.length} 条</span>
+          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+            新建模块
+          </button>
+        </div>
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>

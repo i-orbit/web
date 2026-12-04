@@ -261,31 +261,26 @@ export default function Tenants() {
   return (
     <div>
       <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <form className="flex flex-1 flex-wrap items-center gap-3" onSubmit={applyQuery}>
-            <input
-              className={`${inputClassName} max-w-xs`}
-              placeholder="搜索编码 / 名称"
-              value={keywordInput}
-              onChange={(event) => setKeywordInput(event.target.value)}
-            />
-            <select
-              className={`${inputClassName} max-w-[140px]`}
-              value={statusInput}
-              onChange={(event) => setStatusInput(event.target.value)}
-            >
-              <option value="">全部状态</option>
-              <option value="1">启用</option>
-              <option value="0">禁用</option>
-            </select>
-            <button type="submit" className={buttonSecondaryClassName}>
-              查询
-            </button>
-          </form>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
-            新建租户
+        <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
+          <input
+            className={`${inputClassName} max-w-xs`}
+            placeholder="搜索编码 / 名称"
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+          />
+          <select
+            className={`${inputClassName} max-w-[140px]`}
+            value={statusInput}
+            onChange={(event) => setStatusInput(event.target.value)}
+          >
+            <option value="">全部状态</option>
+            <option value="1">启用</option>
+            <option value="0">禁用</option>
+          </select>
+          <button type="submit" className={buttonSecondaryClassName}>
+            查询
           </button>
-        </div>
+        </form>
       </div>
 
       {error && (
@@ -294,8 +289,15 @@ export default function Tenants() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-gray-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
+      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <span className="text-sm text-slate-500">共 {page.total} 条</span>
+          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+            新建租户
+          </button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
             <tr>
               <th className="px-4 py-3">租户编码</th>
@@ -360,7 +362,8 @@ export default function Tenants() {
               </tr>
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
         {loading && <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>}
       </div>
 
