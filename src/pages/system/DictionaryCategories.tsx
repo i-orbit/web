@@ -252,13 +252,8 @@ export default function DictionaryCategories() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">数据字典类型管理</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            维护数据字典分类，分类下可继续配置字典项。
-          </p>
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3">
+        <span className="text-sm text-slate-500">共 {categories.length} 条</span>
         <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
           新建分类
         </button>

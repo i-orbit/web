@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import Modal from '@/components/Modal';
 import {
   Field,
@@ -295,31 +295,26 @@ export default function StandardMenuManagement() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="mb-1 text-sm">
-            <Link to="/system/modules" className="text-primary-600 hover:text-primary-500">
-              ← 返回功能模块管理
-            </Link>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">标准功能菜单</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {module ? `${module.name}（${module.code}）` : moduleCode} ·
-            租户开通该模块后按此模板派生普通业务菜单；修改模板后需手动同步到租户。
+      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-500">
+            {module ? `${module.name}（${module.code}）` : moduleCode}
+            <span className="mx-2 text-slate-300">·</span>
+            修改模板后需手动同步到租户
           </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className={buttonSecondaryClassName}
-            disabled={syncLoading || loading}
-            onClick={() => void handleSync()}
-          >
-            {syncLoading ? '同步中...' : '同步到租户'}
-          </button>
-          <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
-            新建标准菜单
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={buttonSecondaryClassName}
+              disabled={syncLoading || loading}
+              onClick={() => void handleSync()}
+            >
+              {syncLoading ? '同步中...' : '同步到租户'}
+            </button>
+            <button type="button" className={buttonPrimaryClassName} onClick={openCreate}>
+              新建标准菜单
+            </button>
+          </div>
         </div>
       </div>
 

@@ -134,11 +134,6 @@ export default function Account() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-5">
-        <h1 className="text-xl font-semibold text-slate-900">个人中心</h1>
-        <p className="mt-1 text-sm text-slate-500">管理个人信息、界面偏好与登录密码。</p>
-      </div>
-
       <div className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
         <div className="flex border-b border-slate-200 px-2">
           {TABS.map((tab) => (

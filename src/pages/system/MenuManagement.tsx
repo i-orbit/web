@@ -516,59 +516,50 @@ export default function MenuManagement() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">菜单管理</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {scope?.scope === 'ADMIN'
-              ? '后台管理菜单仅超级管理员可见，用于基础配置功能。'
-              : scope?.scope === 'NORMAL'
-                ? `正常菜单与自定义菜单按租户隔离，当前租户：${scope.tenantId || '—'}。`
-                : '正在加载菜单范围...'}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {scope?.scope === 'NORMAL' && (
-            <button type="button" className={buttonSecondaryClassName} onClick={openRoleModal}>
-              角色菜单授权
+      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <form className="flex flex-1 flex-wrap items-center gap-3" onSubmit={applyQuery}>
+            <input
+              className={`${inputClassName} max-w-xs`}
+              placeholder="搜索名称 / 编码 / 路由"
+              value={keywordInput}
+              onChange={(event) => setKeywordInput(event.target.value)}
+            />
+            {scope?.scope === 'NORMAL' && (
+              <select
+                className={`${inputClassName} max-w-[200px]`}
+                value={moduleInput}
+                onChange={(event) => setModuleInput(event.target.value)}
+              >
+                <option value="">全部功能模块</option>
+                {scope.modules.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button type="submit" className={buttonSecondaryClassName}>
+              查询
             </button>
-          )}
-          <button
-            type="button"
-            className={buttonPrimaryClassName}
-            onClick={openCreate}
-            disabled={!scope}
-          >
-            新建菜单
-          </button>
+          </form>
+          <div className="flex items-center gap-3">
+            {scope?.scope === 'NORMAL' && (
+              <button type="button" className={buttonSecondaryClassName} onClick={openRoleModal}>
+                角色菜单授权
+              </button>
+            )}
+            <button
+              type="button"
+              className={buttonPrimaryClassName}
+              onClick={openCreate}
+              disabled={!scope}
+            >
+              新建菜单
+            </button>
+          </div>
         </div>
       </div>
-
-      <form className="mb-4 flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
-        <input
-          className={`${inputClassName} max-w-xs`}
-          placeholder="搜索名称 / 编码 / 路由"
-          value={keywordInput}
-          onChange={(event) => setKeywordInput(event.target.value)}
-        />
-        {scope?.scope === 'NORMAL' && (
-          <select
-            className={`${inputClassName} max-w-[200px]`}
-            value={moduleInput}
-            onChange={(event) => setModuleInput(event.target.value)}
-          >
-            <option value="">全部功能模块</option>
-            {scope.modules.map((item) => (
-              <option key={item.code} value={item.code}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        )}
-        <button type="submit" className={buttonSecondaryClassName}>
-          查询
-        </button>
-      </form>
 
       {(error || scopeError) && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">

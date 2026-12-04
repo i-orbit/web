@@ -316,26 +316,23 @@ export default function DictionaryItems() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">数据字典管理</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            按分类维护字典项，可配置层级、排序、状态以及归属租户。
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <select
-            className={`${inputClassName} min-w-[240px]`}
-            value={selectedCode}
-            onChange={(event) => setSelectedCode(event.target.value)}
-          >
-            <option value="">请选择字典分类</option>
-            {categories.map((item) => (
-              <option key={item.id} value={item.code}>
-                {item.name}（{item.code}）
-              </option>
-            ))}
-          </select>
+      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-1 flex-wrap items-center gap-3">
+            <span className="text-sm text-slate-500">字典分类</span>
+            <select
+              className={`${inputClassName} min-w-[240px]`}
+              value={selectedCode}
+              onChange={(event) => setSelectedCode(event.target.value)}
+            >
+              <option value="">请选择字典分类</option>
+              {categories.map((item) => (
+                <option key={item.id} value={item.code}>
+                  {item.name}（{item.code}）
+                </option>
+              ))}
+            </select>
+          </div>
           <button
             type="button"
             className={buttonPrimaryClassName}
@@ -345,14 +342,13 @@ export default function DictionaryItems() {
             新建字典项
           </button>
         </div>
+        {category && (
+          <p className="mt-3 text-xs text-slate-500">
+            当前分类：{category.name}（{category.code}），最大层级：
+            {category.maxAllowedLevel < 0 ? '不限制' : `${category.maxAllowedLevel} 级`}
+          </p>
+        )}
       </div>
-
-      {category && (
-        <div className="mb-4 rounded-lg border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-700">
-          当前分类：{category.name}（{category.code}），最大层级：
-          {category.maxAllowedLevel < 0 ? '不限制' : `${category.maxAllowedLevel} 级`}
-        </div>
-      )}
 
       {error && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
