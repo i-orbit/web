@@ -404,6 +404,7 @@ export default function BasicLayout() {
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
             gap: 12,
             height: 64,
             padding: '0 20px',
@@ -443,10 +444,6 @@ export default function BasicLayout() {
             )}
           </div>
 
-          <div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
-            <Breadcrumb items={breadcrumbItems} />
-          </div>
-
           <Dropdown
             trigger={['click']}
             placement="bottomRight"
@@ -475,6 +472,10 @@ export default function BasicLayout() {
             </button>
           </Dropdown>
         </Layout.Header>
+
+        <div className="flex h-10 shrink-0 items-center border-b border-slate-200 bg-white px-6">
+          <Breadcrumb items={breadcrumbItems} />
+        </div>
 
         <Layout.Content className="overflow-auto bg-slate-100 p-6">
           <Outlet />
