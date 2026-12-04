@@ -28,6 +28,7 @@ export default function ConfirmDialog({
     <Modal
       open={open}
       title={title}
+      width="sm"
       onClose={onCancel}
       footer={
         <>

@@ -9,17 +9,18 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  width?: 'md' | 'lg' | 'xl';
+  width?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
 const WIDTHS: Record<NonNullable<ModalProps['width']>, number> = {
-  md: 520,
-  lg: 720,
-  xl: 960,
+  sm: 480,
+  md: 720,
+  lg: 960,
+  xl: 1200,
 };
 
 /**
- * 统一弹窗风格：浅灰标题栏 + 左侧主色竖条，操作按钮固定底部居中。
+ * 统一弹窗风格：浅灰标题栏 + 左侧主色竖条，操作按钮位于标题栏右上角。
  */
 export default function Modal({
   open,
@@ -36,16 +37,23 @@ export default function Modal({
       maskClosable={false}
       width={WIDTHS[width]}
       onCancel={onClose}
-      footer={footer ? <div className="orbit-modal-footer">{footer}</div> : null}
-      style={{ top: 80 }}
+      footer={null}
+      style={{ top: 60 }}
       closeIcon={<CloseOutlined style={{ fontSize: 14, color: '#999' }} />}
       title={
-        <div className="min-w-0 pr-6">
-          <div className="text-sm font-medium leading-5 text-[#1c2438]">{title}</div>
-          {description && (
-            <p className="mt-0.5 text-xs font-normal leading-relaxed text-[#999]">
-              {description}
-            </p>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 pr-8">
+          <div className="min-w-0">
+            <div className="text-sm font-medium leading-5 text-[#1c2438]">{title}</div>
+            {description && (
+              <p className="mt-0.5 text-xs font-normal leading-relaxed text-[#999]">
+                {description}
+              </p>
+            )}
+          </div>
+          {footer && (
+            <div className="orbit-modal-header-actions flex shrink-0 items-center gap-2">
+              {footer}
+            </div>
           )}
         </div>
       }
@@ -59,7 +67,6 @@ export default function Modal({
           background: '#f8f9fb',
         },
         body: { padding: '12px 16px' },
-        footer: { padding: 0, background: 'transparent' },
         container: {
           padding: 0,
           borderRadius: 3,

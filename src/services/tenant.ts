@@ -3,6 +3,8 @@ import type { PageResult } from '@/types/common';
 import type { Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
 
 export const tenantApi = {
+  current: () => iamClient.get<Tenant | null>('/api/tenants/current'),
+
   pagination: (query: TenantQuery) =>
     iamClient.get<PageResult<Tenant>>('/api/tenants', { ...query }),
 

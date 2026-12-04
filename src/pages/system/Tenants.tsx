@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Checkbox, DatePicker, Input, InputNumber, Select } from 'antd';
+import { Button, Checkbox, DatePicker, Input, InputNumber, Pagination, Select } from 'antd';
 import dayjs from 'dayjs';
 import Modal from '@/components/Modal';
 import {
@@ -257,8 +257,6 @@ export default function Tenants() {
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
-
   return (
     <div className="orbit-page">
       <div className="orbit-search">
@@ -368,32 +366,23 @@ export default function Tenants() {
         {loading && <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>}
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
-        <span>
-          共 {page.total} 条，第 {page.pageNumber} / {totalPages} 页
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className={buttonSecondaryClassName}
-            disabled={page.pageNumber <= 1}
-            onClick={() =>
-              setQuery((current) => ({ ...current, pageNumber: current.pageNumber - 1 }))
-            }
-          >
-            上一页
-          </button>
-          <button
-            type="button"
-            className={buttonSecondaryClassName}
-            disabled={page.pageNumber >= totalPages}
-            onClick={() =>
-              setQuery((current) => ({ ...current, pageNumber: current.pageNumber + 1 }))
-            }
-          >
-            下一页
-          </button>
-        </div>
+      <div className="mt-3 flex justify-end">
+        <Pagination
+          current={page.pageNumber}
+          pageSize={page.pageSize}
+          total={page.total}
+          showSizeChanger
+          showQuickJumper
+          pageSizeOptions={[10, 20, 50, 100]}
+          showTotal={(total) => `共 ${total} 条`}
+          onChange={(nextPage, nextPageSize) =>
+            setQuery((current) => ({
+              ...current,
+              pageNumber: nextPageSize !== current.pageSize ? 1 : nextPage,
+              pageSize: nextPageSize,
+            }))
+          }
+        />
       </div>
 
       <Modal
