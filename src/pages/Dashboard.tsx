@@ -36,7 +36,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="orbit-page space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Text type="secondary">欢迎使用 Orbit 智慧运营管理平台。</Text>
         <Text type="secondary" style={{ fontSize: 12 }}>

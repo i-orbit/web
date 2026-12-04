@@ -513,8 +513,8 @@ export default function MenuManagement() {
   }
 
   return (
-    <div>
-      <div className="mb-4 rounded-md border border-slate-200 bg-white p-4">
+    <div className="orbit-page">
+      <div className="orbit-search">
         <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
           <Input
             allowClear
@@ -539,13 +539,13 @@ export default function MenuManagement() {
       </div>
 
       {(error || scopeError) && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
           {error || scopeError}
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-2.5">
+      <div className="orbit-panel">
+        <div className="orbit-toolbar">
           {scope?.scope === 'NORMAL' && (
             <Button size="small" onClick={openRoleModal}>
               角色菜单授权
