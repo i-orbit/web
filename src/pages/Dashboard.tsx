@@ -3,7 +3,7 @@ import { Card, Col, Row, Statistic, Tag, Typography } from 'antd';
 import { useMenuStore } from '@/stores/menu';
 import type { MenuNode } from '@/types/menu';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 function countMenus(nodes: MenuNode[]): number {
   return nodes.reduce((total, node) => total + 1 + countMenus(node.children), 0);
@@ -37,13 +37,8 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Title level={4} style={{ margin: 0 }}>
-            工作台
-          </Title>
-          <Text type="secondary">欢迎使用 Orbit 智慧运营管理平台。</Text>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Text type="secondary">欢迎使用 Orbit 智慧运营管理平台。</Text>
         <Text type="secondary" style={{ fontSize: 12 }}>
           {new Date().toLocaleDateString('zh-CN', {
             year: 'numeric',
