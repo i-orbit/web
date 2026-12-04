@@ -25,7 +25,7 @@ ci/
 
 ## 流水线步骤
 
-1. **Verify Frontend**：通过 `ci/dockerfile.verify` 构建校验镜像，在镜像内执行 `npm ci`、`npm run lint`、`npm test`
+1. **Verify Frontend**：通过 `Dockerfile.Verify` 构建校验镜像，在镜像内执行 `npm ci`、`npm run lint`、`npm test`
 2. **Build Docker Image**：多阶段构建（Node 构建 `dist`，Nginx 运行）
 3. **Push Harbor**：推送 `${VERSION}` 和 `latest`
 4. **Deploy Kubernetes**：`kustomize edit set image` + `kubectl apply -k` + 重建 Pod
@@ -67,11 +67,11 @@ ci/
 `web/package-lock.json` 已提交且 `lockfileVersion: 3`。出现该错误通常不是文件缺失，而是
 `npm ci` 运行时所在目录/容器工作区不对：
 
-1. Jenkins 任务必须是 **Pipeline script from SCM**，仓库选 `web`，Script Path 为 `ci/jenkinsfile`，
+1. Jenkins 任务必须是 **Pipeline script from SCM**，仓库选 `web`，Script Path 为 `Jenkinsfile`，
    工作区根目录就是 `web` 仓库根目录。
 2. 不要从父级 `orbit` 目录执行流水线或 `docker build`。
 3. 手动构建也必须在 `web` 目录执行：`docker build -f ci/dockerfile .`。
-4. Verify 阶段已改为通过 `ci/dockerfile.verify` 在 Docker 构建上下文内执行，
+4. Verify 阶段已改为通过 `Dockerfile.Verify` 在 Docker 构建上下文内执行，
    不再依赖 `-v "$PWD":/app` 的 bind mount；同时增加了工作区预检。
 
 如仍失败，Verify 阶段会打印当前目录和文件列表，可据此确认 Jenkins 检出路径。
@@ -80,14 +80,14 @@ ci/
 
 ```bash
 cd web
-docker build --platform linux/amd64 -f ci/dockerfile -t orbit/web:0.0.1 .
+docker build --platform linux/amd64 -f ci/Dockerfile -t orbit/web:0.0.1 .
 ```
 
 手动校验（lint + test）：
 
 ```bash
 cd web
-docker build -f ci/dockerfile.verify -t orbit/web:verify .
+docker build -f ci/Dockerfile.verify -t orbit/web:verify .
 ```
 
 ## 手动部署
