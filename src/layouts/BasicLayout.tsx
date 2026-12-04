@@ -358,7 +358,7 @@ export default function BasicLayout() {
   const userInitial = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
   return (
-    <Layout className="h-screen">
+    <Layout className="h-dvh overflow-hidden">
       <Layout.Sider
         theme="dark"
         width={240}
@@ -376,7 +376,9 @@ export default function BasicLayout() {
                 icon={<MenuUnfoldOutlined />}
                 onClick={toggleCollapsed}
                 title="展开侧边栏"
-                style={{ margin: '0 auto', color: '#94a3b8' }}
+                className="orbit-sidebar-toggle mx-auto"
+                aria-label="展开侧边栏"
+                aria-expanded={false}
               />
             ) : (
               <>
@@ -411,7 +413,9 @@ export default function BasicLayout() {
                   icon={<MenuFoldOutlined />}
                   onClick={toggleCollapsed}
                   title="收起侧边栏"
-                  style={{ marginLeft: 'auto', color: '#94a3b8' }}
+                  className="orbit-sidebar-toggle ml-auto"
+                  aria-label="收起侧边栏"
+                  aria-expanded={true}
                 />
               </>
             )}
@@ -438,42 +442,25 @@ export default function BasicLayout() {
         </div>
       </Layout.Sider>
 
-      <Layout>
-        <Layout.Header
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            height: 44,
-            padding: '0 12px',
-            background: '#ffffff',
-            borderBottom: '1px solid #eaeaea',
-          }}
-        >
+      <Layout className="min-w-0">
+        <Layout.Header className="orbit-header">
           <div className="flex min-w-0 items-center gap-2">
             <Link
               to="/"
-              className={`flex h-[33px] items-center border-t-2 px-3 text-[13px] transition-colors ${
-                location.pathname === '/'
-                  ? 'border-primary-600 bg-[#f7f8fa] font-medium text-primary-600'
-                  : 'border-transparent text-[#495060] hover:text-primary-600'
-              }`}
+              aria-current={location.pathname === '/' ? 'page' : undefined}
+              className="orbit-header-control shrink-0 px-3"
             >
               工作台
             </Link>
-            <div className="ml-2 flex items-center gap-1" title="组织视角">
-              <BankOutlined style={{ color: '#999', fontSize: 13 }} />
-              <Select
-                size="small"
-                variant="borderless"
-                value={selectedOrganization}
-                options={organizationOptions}
-                onChange={handleOrganizationChange}
-                popupMatchSelectWidth={false}
-                style={{ minWidth: 100, fontSize: 12 }}
-              />
-            </div>
+            <Select
+              aria-label="组织视角"
+              className="orbit-header-organization"
+              prefix={<BankOutlined />}
+              value={selectedOrganization}
+              options={organizationOptions}
+              onChange={handleOrganizationChange}
+              popupMatchSelectWidth={false}
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -484,10 +471,12 @@ export default function BasicLayout() {
             >
               <button
                 type="button"
-                className="flex shrink-0 cursor-pointer items-center gap-2 rounded px-1.5 py-1 transition-colors hover:bg-[#f5f6f7]"
+                aria-label={`用户菜单 · ${user?.name || user?.username || '当前用户'}`}
+                aria-haspopup="menu"
+                className="orbit-header-control gap-2 px-2"
               >
                 <Avatar
-                  size={26}
+                  size={24}
                   src={user?.avatar || undefined}
                   style={{
                     background: 'linear-gradient(135deg, #4dabf7 0%, #1864ab 100%)',
@@ -506,11 +495,11 @@ export default function BasicLayout() {
           </div>
         </Layout.Header>
 
-        <div className="flex h-7 shrink-0 items-center bg-white px-4">
+        <div className="flex min-h-8 shrink-0 items-center border-b border-slate-200 bg-white px-4 py-1">
           <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
         </div>
 
-        <Layout.Content className="overflow-auto bg-white p-3">
+        <Layout.Content className="min-h-0 min-w-0 overflow-auto bg-slate-50 p-3 sm:p-4">
           <Outlet />
         </Layout.Content>
       </Layout>

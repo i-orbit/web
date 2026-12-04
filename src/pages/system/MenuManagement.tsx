@@ -814,7 +814,7 @@ export default function MenuManagement() {
           </Field>
           {roleLoading && <p className="text-sm text-gray-400">加载角色菜单...</p>}
           {roleId && !roleLoading && (
-            <div className="max-h-80 overflow-y-auto rounded-lg border border-gray-200 p-2">
+            <div className="rounded-lg border border-gray-200 p-2">
               {allTree.length === 0 ? (
                 <p className="px-2 py-4 text-sm text-gray-400">暂无可授权的正常菜单</p>
               ) : (

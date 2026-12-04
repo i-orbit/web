@@ -20,7 +20,7 @@ const WIDTHS: Record<NonNullable<ModalProps['width']>, number> = {
 };
 
 /**
- * 统一弹窗风格：浅灰标题栏 + 左侧主色竖条，操作按钮位于标题栏右上角。
+ * 统一弹窗风格：标题和底部操作区固定，内容区按需滚动。
  */
 export default function Modal({
   open,
@@ -37,39 +37,36 @@ export default function Modal({
       maskClosable={false}
       width={WIDTHS[width]}
       onCancel={onClose}
-      footer={null}
-      style={{ top: 60 }}
-      closeIcon={<CloseOutlined style={{ fontSize: 14, color: '#999' }} />}
+      footer={footer ?? null}
+      className="orbit-modal"
+      classNames={{
+        container: 'orbit-modal-container',
+        body: 'orbit-modal-body',
+        footer: 'orbit-modal-footer',
+      }}
+      closeIcon={<CloseOutlined />}
       title={
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 pr-8">
-          <div className="min-w-0">
-            <div className="text-sm font-medium leading-5 text-[#1c2438]">{title}</div>
-            {description && (
-              <p className="mt-0.5 text-xs font-normal leading-relaxed text-[#999]">
-                {description}
-              </p>
-            )}
-          </div>
-          {footer && (
-            <div className="orbit-modal-header-actions flex shrink-0 items-center gap-2">
-              {footer}
-            </div>
+        <div className="pr-9">
+          <div className="text-sm font-medium leading-5 text-[#1c2438]">{title}</div>
+          {description && (
+            <p className="mt-1 text-xs font-normal leading-relaxed text-slate-500">
+              {description}
+            </p>
           )}
         </div>
       }
       styles={{
         header: {
-          padding: '7px 12px',
+          padding: '12px 16px',
           marginBottom: 0,
           borderRadius: 0,
           borderLeft: '7px solid #339af0',
           borderBottom: '1px solid #eaeaea',
           background: '#f8f9fb',
         },
-        body: { padding: '12px 16px' },
         container: {
           padding: 0,
-          borderRadius: 3,
+          borderRadius: 8,
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
         },
         mask: { background: 'rgba(55, 55, 55, 0.6)' },
