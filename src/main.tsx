@@ -7,52 +7,52 @@ import { router } from '@/router';
 import '@/assets/styles/index.css';
 
 const antdTheme: ThemeConfig = {
-  token: {
-    colorPrimary: '#339af0',
-    colorLink: '#228be6',
-    colorText: '#495060',
-    colorBorder: '#eaeaea',
-    borderRadius: 3,
-    fontSize: 13,
-    controlHeight: 28,
-    colorBgLayout: '#ffffff',
-    fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-  },
-  components: {
-    Layout: {
-      headerBg: '#ffffff',
-      siderBg: '#0f172a',
-      headerHeight: 44,
-      headerPadding: '0 12px',
+    token: {
+        colorPrimary: '#339af0',
+        colorLink: '#228be6',
+        colorText: '#495060',
+        colorBorder: '#eaeaea',
+        borderRadius: 3,
+        fontSize: 13,
+        controlHeight: 28,
+        colorBgLayout: '#ffffff',
+        fontFamily:
+            "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
     },
-    Menu: {
-      darkItemBg: 'transparent',
-      darkSubMenuItemBg: 'transparent',
-      darkItemSelectedBg: '#339af0',
-      darkItemHoverBg: 'rgba(255, 255, 255, 0.06)',
-      itemBorderRadius: 2,
-      itemHeight: 38,
-      itemMarginInline: 8,
+    components: {
+        Layout: {
+            headerBg: '#ffffff',
+            siderBg: '#0f172a',
+            headerHeight: 44,
+            headerPadding: '0 12px',
+        },
+        Menu: {
+            darkItemBg: 'transparent',
+            darkSubMenuItemBg: 'transparent',
+            darkItemSelectedBg: '#339af0',
+            darkItemHoverBg: 'rgba(255, 255, 255, 0.06)',
+            itemBorderRadius: 2,
+            itemHeight: 38,
+            itemMarginInline: 8,
+        },
+        Button: {
+            primaryShadow: 'none',
+            defaultShadow: 'none',
+            dangerShadow: 'none',
+            fontWeight: 400,
+        },
+        Modal: {
+            headerBg: '#f8f9fb',
+            titleFontSize: 14,
+            contentBg: '#ffffff',
+        },
     },
-    Button: {
-      primaryShadow: 'none',
-      defaultShadow: 'none',
-      dangerShadow: 'none',
-      fontWeight: 400,
-    },
-    Modal: {
-      headerBg: '#f8f9fb',
-      titleFontSize: 14,
-      contentBg: '#ffffff',
-    },
-  },
 };
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ConfigProvider locale={zhCN} theme={antdTheme}>
-      <RouterProvider router={router} />
-    </ConfigProvider>
-  </StrictMode>,
+    <StrictMode>
+        <ConfigProvider locale={zhCN} theme={antdTheme}>
+            <RouterProvider router={router} />
+        </ConfigProvider>
+    </StrictMode>,
 );

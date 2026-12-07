@@ -4,21 +4,21 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import Dashboard from '@/pages/dashboard';
 
 function renderWithRouter() {
-  const router = createMemoryRouter(
-    [
-      {
-        path: '/',
-        element: <Dashboard />,
-      },
-    ],
-    { initialEntries: ['/'] },
-  );
-  return render(<RouterProvider router={router} />);
+    const router = createMemoryRouter(
+        [
+            {
+                path: '/',
+                element: <Dashboard />,
+            },
+        ],
+        { initialEntries: ['/'] },
+    );
+    return render(<RouterProvider router={router} />);
 }
 
 describe('Dashboard', () => {
-  it('renders Dashboard page', () => {
-    renderWithRouter();
-    expect(screen.getByText('当前身份')).toBeInTheDocument();
-  });
+    it('renders Dashboard page', () => {
+        renderWithRouter();
+        expect(screen.getByText('当前身份')).toBeInTheDocument();
+    });
 });

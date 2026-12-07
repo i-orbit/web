@@ -1,42 +1,42 @@
 export interface Tenant {
-  id: string;
-  code: string;
-  name: string;
-  status: number;
-  deploymentMode: string | null;
-  edition: string | null;
-  expiredAt: string | null;
-  maxUsers: number | null;
-  maxOnlineUsers: number | null;
-  contactName: string | null;
-  contactPhone: string | null;
-  contactEmail: string | null;
-  address: string | null;
-  description: string | null;
-  createdAt: string | null;
+    id: string;
+    code: string;
+    name: string;
+    status: number;
+    deploymentMode: string | null;
+    edition: string | null;
+    expiredAt: string | null;
+    maxUsers: number | null;
+    maxOnlineUsers: number | null;
+    contactName: string | null;
+    contactPhone: string | null;
+    contactEmail: string | null;
+    address: string | null;
+    description: string | null;
+    createdAt: string | null;
 }
 
 export interface TenantPayload {
-  id?: string;
-  code: string;
-  name: string;
-  status?: number;
-  deploymentMode?: string;
-  edition?: string;
-  expiredAt?: string | null;
-  maxUsers?: number | null;
-  maxOnlineUsers?: number | null;
-  contactName?: string;
-  contactPhone?: string;
-  contactEmail?: string;
-  address?: string;
-  description?: string;
+    id?: string;
+    code: string;
+    name: string;
+    status?: number;
+    deploymentMode?: string;
+    edition?: string;
+    expiredAt?: string | null;
+    maxUsers?: number | null;
+    maxOnlineUsers?: number | null;
+    contactName?: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    address?: string;
+    description?: string;
 }
 
 export interface TenantQuery {
-  keywords?: string;
-  status?: number;
-  deploymentMode?: string;
-  pageNumber: number;
-  pageSize: number;
+    keywords?: string;
+    status?: number;
+    deploymentMode?: string;
+    pageNumber: number;
+    pageSize: number;
 }

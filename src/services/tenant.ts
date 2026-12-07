@@ -3,20 +3,20 @@ import type { PageResult } from '@/types/common';
 import type { Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
 
 export const tenantApi = {
-  current: () => iamClient.get<Tenant | null>('/api/tenants/current'),
+    current: () => iamClient.get<Tenant | null>('/api/tenants/current'),
 
-  pagination: (query: TenantQuery) =>
-    iamClient.get<PageResult<Tenant>>('/api/tenants', { ...query }),
+    pagination: (query: TenantQuery) =>
+        iamClient.get<PageResult<Tenant>>('/api/tenants', { ...query }),
 
-  create: (payload: TenantPayload) => iamClient.post<Tenant>('/api/tenants', payload),
+    create: (payload: TenantPayload) => iamClient.post<Tenant>('/api/tenants', payload),
 
-  update: (payload: TenantPayload) => iamClient.put<Tenant>('/api/tenants', payload),
+    update: (payload: TenantPayload) => iamClient.put<Tenant>('/api/tenants', payload),
 
-  updateStatus: (id: string, status: number) =>
-    iamClient.put<Tenant>(`/api/tenants/${id}/status`, { status }),
+    updateStatus: (id: string, status: number) =>
+        iamClient.put<Tenant>(`/api/tenants/${id}/status`, { status }),
 
-  modules: (id: string) => iamClient.get<string[]>(`/api/tenants/${id}/modules`),
+    modules: (id: string) => iamClient.get<string[]>(`/api/tenants/${id}/modules`),
 
-  updateModules: (id: string, modules: string[]) =>
-    iamClient.put<string[]>(`/api/tenants/${id}/modules`, { modules }),
+    updateModules: (id: string, modules: string[]) =>
+        iamClient.put<string[]>(`/api/tenants/${id}/modules`, { modules }),
 };

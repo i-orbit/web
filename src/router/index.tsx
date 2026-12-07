@@ -12,51 +12,51 @@ import Tenants from '@/pages/system/tenants';
 import AuthGuard from '@/router/auth-guard';
 
 export const router = createBrowserRouter([
-  {
-    path: '/login',
-    element: <Login />,
-  },
-  {
-    path: '/',
-    element: <AuthGuard />,
-    children: [
-      {
-        element: <BasicLayout />,
+    {
+        path: '/login',
+        element: <Login />,
+    },
+    {
+        path: '/',
+        element: <AuthGuard />,
         children: [
-          {
-            index: true,
-            element: <Dashboard />,
-          },
-          {
-            path: 'account',
-            element: <Account />,
-          },
-          {
-            path: 'system/modules',
-            element: <ModuleManagement />,
-          },
-          {
-            path: 'system/modules/:moduleCode/standard-menus',
-            element: <StandardMenuManagement />,
-          },
-          {
-            path: 'system/menus',
-            element: <MenuManagement />,
-          },
-          {
-            path: 'system/dictionaries/categories',
-            element: <DictionaryCategories />,
-          },
-          {
-            path: 'system/dictionaries',
-            element: <DictionaryItems />,
-          },
-          {
-            path: 'system/tenants',
-            element: <Tenants />,
-          },
+            {
+                element: <BasicLayout />,
+                children: [
+                    {
+                        index: true,
+                        element: <Dashboard />,
+                    },
+                    {
+                        path: 'account',
+                        element: <Account />,
+                    },
+                    {
+                        path: 'system/modules',
+                        element: <ModuleManagement />,
+                    },
+                    {
+                        path: 'system/modules/:moduleCode/standard-menus',
+                        element: <StandardMenuManagement />,
+                    },
+                    {
+                        path: 'system/menus',
+                        element: <MenuManagement />,
+                    },
+                    {
+                        path: 'system/dictionaries/categories',
+                        element: <DictionaryCategories />,
+                    },
+                    {
+                        path: 'system/dictionaries',
+                        element: <DictionaryItems />,
+                    },
+                    {
+                        path: 'system/tenants',
+                        element: <Tenants />,
+                    },
+                ],
+            },
         ],
-      },
-    ],
-  },
+    },
 ]);
