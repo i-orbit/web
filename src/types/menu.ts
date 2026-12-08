@@ -3,6 +3,7 @@ export type MenuType = 'ADMIN' | 'NORMAL' | 'CUSTOM';
 export type MenuTarget = '_blank' | '_self';
 
 export interface ModuleOption {
+    systemBasic?: number | null;
     code: string;
     name: string;
 }

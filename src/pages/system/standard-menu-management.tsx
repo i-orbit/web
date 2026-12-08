@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Input, InputNumber, Select } from 'antd';
+import MenuIcon from '@/components/menu-icon';
 import Modal from '@/components/modal';
 import {
     Field,
@@ -79,7 +80,7 @@ function StandardMenuRows({
                                 className="flex items-center gap-1"
                                 style={{ paddingLeft: `${depth * 20}px` }}
                             >
-                                <span>{node.icon}</span>
+                                <MenuIcon value={node.icon} />
                                 <span className="font-medium text-gray-900">{node.name}</span>
                             </div>
                         </td>
@@ -463,8 +464,9 @@ export default function StandardMenuManagement() {
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <Field label="图标">
-                            <Input
-                                placeholder="🧩"
+                            <Input.TextArea
+                                autoSize={{ minRows: 1, maxRows: 4 }}
+                                placeholder="图片地址、SVG 源码或 data:image/…"
                                 value={form.icon}
                                 onChange={(event) => setForm({ ...form, icon: event.target.value })}
                             />

@@ -69,6 +69,7 @@ export default function Login() {
     const [errors, setErrors] = useState<FormErrors>({});
     const [serverError, setServerError] = useState('');
     const checkedAuthentication = useRef(false);
+    const captchaLogin = useRef<LoginCredentials | null>(null);
     const pendingLogin = useRef<PendingLogin | null>(null);
 
     useEffect(() => {
@@ -98,13 +99,19 @@ export default function Login() {
     }, [loading]);
 
     const closeCaptcha = useCallback(() => {
+        captchaLogin.current = null;
         setCaptchaOpen(false);
     }, []);
 
-    const handleCaptchaVerified = useCallback((answer: CaptchaAnswer) => {
+    function handleCaptchaVerified(answer: CaptchaAnswer) {
+        const credentials = captchaLogin.current;
+        closeCaptcha();
+        if (credentials) {
+            void performLogin(answer, false, credentials);
+            return;
+        }
         setCaptchaAnswer(answer);
-        setCaptchaOpen(false);
-    }, []);
+    }
 
     function validate(): FormErrors {
         const errs: FormErrors = {};
@@ -117,11 +124,6 @@ export default function Login() {
         return errs;
     }
 
-    function resetCaptcha() {
-        setCaptchaAnswer(null);
-        setCaptchaOpen(false);
-    }
-
     function handleLoginFailure(
         error: unknown,
         answer: CaptchaAnswer,
@@ -130,7 +132,6 @@ export default function Login() {
     ) {
         if (error instanceof SessionConflictError) {
             if (forcedReplacement) {
-                resetCaptcha();
                 setServerError('强制登录失败，请重新完成验证后重试');
                 return;
             }
@@ -140,7 +141,6 @@ export default function Login() {
             return;
         }
 
-        resetCaptcha();
         if (error instanceof CaptchaInvalidError) {
             setServerError('验证失败，请重新完成拼图验证');
             return;
@@ -153,6 +153,7 @@ export default function Login() {
         forcedReplacement: boolean,
         credentials: LoginCredentials,
     ) {
+        setCaptchaAnswer(null);
         setLoading(true);
         try {
             await login({
@@ -197,6 +198,9 @@ export default function Login() {
 
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
+        if (loading || captchaOpen || sessionConflictOpen) {
+            return;
+        }
         setServerError('');
 
         const errs = validate();
@@ -204,14 +208,13 @@ export default function Login() {
             setErrors(errs);
             return;
         }
+        setErrors({});
+        const credentials = { username: loginName.trim(), password };
         if (!captchaAnswer) {
-            setServerError('');
+            captchaLogin.current = credentials;
             openCaptcha();
             return;
         }
-        setErrors({});
-
-        const credentials = { username: loginName.trim(), password };
         await performLogin(captchaAnswer, false, credentials);
     }
 
@@ -372,7 +375,7 @@ export default function Login() {
                                 <button
                                     type="button"
                                     onClick={openCaptcha}
-                                    disabled={loading}
+                                    disabled={loading || captchaOpen || sessionConflictOpen}
                                     className={`flex w-full items-center justify-between rounded-md border px-4 py-3 text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
                                         captchaAnswer
                                             ? 'border-emerald-200 bg-emerald-50/60 text-emerald-700'
@@ -424,7 +427,7 @@ export default function Login() {
                             {/* Submit */}
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || captchaOpen || sessionConflictOpen}
                                 className="flex h-11 w-full cursor-pointer items-center justify-center rounded-md bg-gradient-to-r from-primary-500 to-primary-400 px-5 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(51,154,240,0.3)] transition-all duration-200 hover:shadow-[0_6px_20px_rgba(51,154,240,0.4)] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-[0_4px_14px_rgba(51,154,240,0.3)]"
                             >
                                 {loading ? (

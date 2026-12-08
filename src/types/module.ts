@@ -3,6 +3,7 @@ export interface Module {
     code: string;
     name: string;
     description: string | null;
+    systemBasic: number;
     status: number;
     showOrder: number;
     createdAt: string;
@@ -13,6 +14,7 @@ export interface ModulePayload {
     code: string;
     name: string;
     description?: string;
+    systemBasic: number;
     status: number;
     showOrder: number;
 }

@@ -9,6 +9,8 @@ import MenuManagement from '@/pages/system/menu-management';
 import ModuleManagement from '@/pages/system/module-management';
 import StandardMenuManagement from '@/pages/system/standard-menu-management';
 import Tenants from '@/pages/system/tenants';
+import UserGroupManagement from '@/pages/system/user-group-management';
+import { AreaManagement, OrganizationManagement, RoleManagement, UserManagement } from '@/pages/system/basic-configuration-pages';
 import AuthGuard from '@/router/auth-guard';
 
 export const router = createBrowserRouter([
@@ -42,6 +44,26 @@ export const router = createBrowserRouter([
                     {
                         path: 'system/menus',
                         element: <MenuManagement />,
+                    },
+                    {
+                        path: 'system/organizations',
+                        element: <OrganizationManagement />,
+                    },
+                    {
+                        path: 'system/areas',
+                        element: <AreaManagement />,
+                    },
+                    {
+                        path: 'system/users',
+                        element: <UserManagement />,
+                    },
+                    {
+                        path: 'system/user-groups',
+                        element: <UserGroupManagement />,
+                    },
+                    {
+                        path: 'system/roles',
+                        element: <RoleManagement />,
                     },
                     {
                         path: 'system/dictionaries/categories',

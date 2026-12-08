@@ -610,10 +610,14 @@ export default function Tenants() {
                                 className="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50"
                             >
                                 <Checkbox
-                                    checked={selectedModules.has(option.code)}
+                                    checked={option.systemBasic === 1 || selectedModules.has(option.code)}
+                                    disabled={option.systemBasic === 1}
                                     onChange={() => toggleModule(option.code)}
                                 />
                                 <span className="font-medium text-gray-800">{option.name}</span>
+                                {option.systemBasic === 1 && (
+                                    <span className="text-xs text-gray-500">默认开通</span>
+                                )}
                                 <span className="font-mono text-xs text-gray-400">
                                     {option.code}
                                 </span>

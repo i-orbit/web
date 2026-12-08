@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
+import MenuIcon from '@/components/menu-icon';
 import Modal from '@/components/modal';
 import {
     Field,
@@ -96,7 +97,7 @@ function MenuCheckboxTree({
                             checked={checkedIds.has(node.id)}
                             onChange={() => onToggle(node)}
                         />
-                        <span>{node.icon}</span>
+                        <MenuIcon value={node.icon} />
                         <span>{node.name}</span>
                         <span className="font-mono text-xs text-gray-400">{node.code}</span>
                     </label>
@@ -157,7 +158,7 @@ function MenuRows({
                                 ) : (
                                     <span className="w-4" />
                                 )}
-                                <span>{node.icon}</span>
+                                <MenuIcon value={node.icon} />
                                 <span className="font-medium text-gray-900">{node.name}</span>
                                 <span
                                     className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-normal ${
@@ -774,8 +775,9 @@ export default function MenuManagement() {
                     )}
                     <div className="grid grid-cols-2 gap-4">
                         <Field label="图标">
-                            <Input
-                                placeholder="🧩"
+                            <Input.TextArea
+                                autoSize={{ minRows: 1, maxRows: 4 }}
+                                placeholder="图片地址、SVG 源码或 data:image/…"
                                 value={form.icon}
                                 onChange={(event) => setForm({ ...form, icon: event.target.value })}
                             />

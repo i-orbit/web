@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input, InputNumber, Select } from 'antd';
+import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/modal';
 import {
     Field,
@@ -18,6 +18,7 @@ const EMPTY_FORM: ModulePayload = {
     code: '',
     name: '',
     description: '',
+    systemBasic: 0,
     status: 1,
     showOrder: 0,
 };
@@ -78,6 +79,7 @@ export default function ModuleManagement() {
             code: item.code,
             name: item.name,
             description: item.description || '',
+            systemBasic: item.systemBasic,
             status: item.status,
             showOrder: item.showOrder,
         });
@@ -172,6 +174,7 @@ export default function ModuleManagement() {
                             <th className="px-4 py-3">模块编码</th>
                             <th className="px-4 py-3">模块名称</th>
                             <th className="px-4 py-3">描述</th>
+                            <th className="px-4 py-3">类型</th>
                             <th className="px-4 py-3">状态</th>
                             <th className="px-4 py-3">排序</th>
                             <th className="px-4 py-3">创建时间</th>
@@ -187,6 +190,9 @@ export default function ModuleManagement() {
                                 <td className="px-4 py-3 font-medium text-gray-900">{item.name}</td>
                                 <td className="max-w-xs truncate px-4 py-3 text-gray-500">
                                     {item.description || '—'}
+                                </td>
+                                <td className="px-4 py-3 text-gray-500">
+                                    {item.systemBasic === 1 ? '系统基础功能' : '普通功能'}
                                 </td>
                                 <td className="px-4 py-3">
                                     <StatusBadge status={item.status} />
@@ -226,7 +232,7 @@ export default function ModuleManagement() {
                         ))}
                         {!loading && filtered.length === 0 && (
                             <tr>
-                                <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                                <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
                                     暂无功能模块
                                 </td>
                             </tr>
@@ -313,6 +319,12 @@ export default function ModuleManagement() {
                             />
                         </Field>
                     </div>
+                    <Checkbox
+                        checked={form.systemBasic === 1}
+                        onChange={(event) => setForm({ ...form, systemBasic: event.target.checked ? 1 : 0 })}
+                    >
+                        系统基础功能（启用后所有租户默认开通）
+                    </Checkbox>
                     {formError && <p className="text-sm text-red-500">{formError}</p>}
                 </form>
             </Modal>

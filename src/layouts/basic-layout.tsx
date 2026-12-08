@@ -22,6 +22,7 @@ import {
     type BreadcrumbProps,
     type MenuProps,
 } from 'antd';
+import MenuIcon from '@/components/menu-icon';
 import OrbitWordmark from '@/components/orbit-wordmark';
 import { logout } from '@/services/auth';
 import { tenantApi } from '@/services/tenant';
@@ -38,6 +39,11 @@ const ORGANIZATION_VIEW_KEY = 'orbit.view.organizationId';
 const PAGE_TITLES: Array<[string, string]> = [
     ['/system/modules', '功能模块管理'],
     ['/system/menus', '菜单管理'],
+    ['/system/organizations', '组织管理'],
+    ['/system/areas', '区域位置管理'],
+    ['/system/users', '用户管理'],
+    ['/system/user-groups', '用户组管理'],
+    ['/system/roles', '角色权限'],
     ['/system/tenants', '租户管理'],
     ['/system/dictionaries/categories', '数据字典类型管理'],
     ['/system/dictionaries', '数据字典管理'],
@@ -109,7 +115,7 @@ function toMenuItems(nodes: MenuNode[]): NonNullable<MenuProps['items']> {
             key: node.id,
             icon: (
                 <span className="inline-flex w-4 justify-center text-[15px] leading-none">
-                    {node.icon || '•'}
+                    <MenuIcon value={node.icon} fallback="•" />
                 </span>
             ),
             label: children ? node.name : menuLabel(node),
@@ -154,6 +160,7 @@ export default function BasicLayout() {
     const isAdmin = scope?.scope === 'ADMIN';
     const navMenus = useMemo(() => flattenAdminRoots(menus), [menus]);
     const pageTitle = resolvePageTitle(location.pathname);
+    const hasMenuManagement = flattenMenuTree(navMenus).some((node) => node.path === '/system/menus');
 
     useEffect(() => {
         if (!user?.id) {
@@ -214,7 +221,7 @@ export default function BasicLayout() {
                 items.push({ type: 'group', label: '业务菜单', children: businessItems });
             }
         }
-        if (scope?.scope === 'NORMAL') {
+        if (scope?.scope === 'NORMAL' && !hasMenuManagement) {
             const systemItems: NonNullable<MenuProps['items']> = [
                 {
                     key: 'system-menus',
@@ -229,10 +236,10 @@ export default function BasicLayout() {
             }
         }
         return items;
-    }, [navMenus, scope, collapsed]);
+    }, [navMenus, scope, collapsed, hasMenuManagement]);
 
     const selectedKeys = useMemo(() => {
-        if (location.pathname === '/system/menus') {
+        if (location.pathname === '/system/menus' && !hasMenuManagement) {
             return ['system-menus'];
         }
         const match = flattenMenuTree(navMenus)
@@ -244,7 +251,7 @@ export default function BasicLayout() {
                     location.pathname.startsWith(`${node.path}/`),
             );
         return match ? [match.id] : [];
-    }, [location.pathname, navMenus]);
+    }, [location.pathname, navMenus, hasMenuManagement]);
 
     useEffect(() => {
         if (collapsed) {
@@ -271,7 +278,7 @@ export default function BasicLayout() {
             items.push({ title: '个人中心' });
             return items;
         }
-        if (pathname === '/system/menus') {
+        if (pathname === '/system/menus' && !hasMenuManagement) {
             items.push({ title: '菜单管理' });
             return items;
         }
@@ -293,14 +300,14 @@ export default function BasicLayout() {
             chain.forEach((node, index) => {
                 const isLast = index === chain.length - 1;
                 items.push({
-                    title: isLast ? node.name : <Link to={node.path || '#'}>{node.name}</Link>,
+                    title: isLast || !node.path ? node.name : <Link to={node.path}>{node.name}</Link>,
                 });
             });
             return items;
         }
         items.push({ title: pageTitle });
         return items;
-    }, [location.pathname, navMenus, pageTitle]);
+    }, [location.pathname, navMenus, pageTitle, hasMenuManagement]);
 
     const userMenuItems = useMemo<MenuProps['items']>(
         () => [
