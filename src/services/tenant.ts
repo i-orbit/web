@@ -1,6 +1,6 @@
 import { iamClient } from '@/services/request';
 import type { PageResult } from '@/types/common';
-import type { Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
+import type { CreatedTenant, Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
 
 export const tenantApi = {
     current: () => iamClient.get<Tenant | null>('/api/tenants/current'),
@@ -8,7 +8,7 @@ export const tenantApi = {
     pagination: (query: TenantQuery) =>
         iamClient.get<PageResult<Tenant>>('/api/tenants', { ...query }),
 
-    create: (payload: TenantPayload) => iamClient.post<Tenant>('/api/tenants', payload),
+    create: (payload: TenantPayload) => iamClient.post<CreatedTenant>('/api/tenants', payload),
 
     update: (payload: TenantPayload) => iamClient.put<Tenant>('/api/tenants', payload),
 

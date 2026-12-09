@@ -16,6 +16,11 @@ export interface Tenant {
     createdAt: string | null;
 }
 
+export interface CreatedTenant extends Tenant {
+    administratorUsername: string;
+    administratorInitialPassword: string;
+}
+
 export interface TenantPayload {
     id?: string;
     code: string;
@@ -26,9 +31,9 @@ export interface TenantPayload {
     expiredAt?: string | null;
     maxUsers?: number | null;
     maxOnlineUsers?: number | null;
-    contactName?: string;
-    contactPhone?: string;
-    contactEmail?: string;
+    contactName: string;
+    contactPhone: string;
+    contactEmail: string;
     address?: string;
     description?: string;
 }

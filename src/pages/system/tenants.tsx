@@ -14,7 +14,7 @@ import { getErrorMessage } from '@/services/request';
 import { tenantApi } from '@/services/tenant';
 import type { PageResult } from '@/types/common';
 import type { ModuleOption } from '@/types/menu';
-import type { Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
+import type { CreatedTenant, Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
 import { formatDateTime } from '@/utils/format';
 
 interface TenantFormState {
@@ -94,6 +94,9 @@ export default function Tenants() {
     const [form, setForm] = useState<TenantFormState>(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState('');
+    const [administrator, setAdministrator] = useState<Pick<
+        CreatedTenant, 'administratorUsername' | 'administratorInitialPassword'
+    > | null>(null);
 
     const [modulesOpen, setModulesOpen] = useState(false);
     const [moduleTenant, setModuleTenant] = useState<Tenant | null>(null);
@@ -159,8 +162,13 @@ export default function Tenants() {
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
+        if (saving) return;
         if (!form.code.trim() || !form.name.trim()) {
             setFormError('租户编码和租户名称不能为空');
+            return;
+        }
+        if (!form.contactName.trim() || !form.contactPhone.trim() || !form.contactEmail.trim()) {
+            setFormError('联系人、联系电话和联系邮箱均为必填');
             return;
         }
         setSaving(true);
@@ -176,16 +184,20 @@ export default function Tenants() {
                 expiredAt: fromLocalInput(form.expiredAtLocal),
                 maxUsers: form.maxUsers === '' ? null : Number(form.maxUsers),
                 maxOnlineUsers: form.maxOnlineUsers === '' ? null : Number(form.maxOnlineUsers),
-                contactName: form.contactName.trim() || undefined,
-                contactPhone: form.contactPhone.trim() || undefined,
-                contactEmail: form.contactEmail.trim() || undefined,
+                contactName: form.contactName.trim(),
+                contactPhone: form.contactPhone.trim(),
+                contactEmail: form.contactEmail.trim(),
                 address: form.address.trim() || undefined,
                 description: form.description.trim() || undefined,
             };
             if (editingId) {
                 await tenantApi.update(payload);
             } else {
-                await tenantApi.create(payload);
+                const created = await tenantApi.create(payload);
+                setAdministrator({
+                    administratorUsername: created.administratorUsername,
+                    administratorInitialPassword: created.administratorInitialPassword,
+                });
             }
             setFormOpen(false);
             await load();
@@ -526,24 +538,32 @@ export default function Tenants() {
                         </Field>
                     </div>
                     <div className="grid grid-cols-3 gap-4">
-                        <Field label="联系人">
+                        <Field label="联系人" required>
                             <Input
+                                required
+                                maxLength={64}
                                 value={form.contactName}
                                 onChange={(event) =>
                                     setForm({ ...form, contactName: event.target.value })
                                 }
                             />
                         </Field>
-                        <Field label="联系电话">
+                        <Field label="联系电话" required>
                             <Input
+                                required
+                                maxLength={32}
+                                type="tel"
                                 value={form.contactPhone}
                                 onChange={(event) =>
                                     setForm({ ...form, contactPhone: event.target.value })
                                 }
                             />
                         </Field>
-                        <Field label="联系邮箱">
+                        <Field label="联系邮箱" required>
                             <Input
+                                required
+                                maxLength={128}
+                                type="email"
                                 value={form.contactEmail}
                                 onChange={(event) =>
                                     setForm({ ...form, contactEmail: event.target.value })
@@ -569,6 +589,25 @@ export default function Tenants() {
                     {formError && <p className="text-sm text-red-500">{formError}</p>}
                 </form>
             </Modal>
+
+            {administrator && (
+                <Modal
+                    open
+                    title="租户管理员已创建"
+                    description="初始密码仅展示一次，请安全转交给联系人，并提醒其登录后修改密码。"
+                    onClose={() => setAdministrator(null)}
+                    footer={<Button type="primary" onClick={() => setAdministrator(null)}>完成</Button>}
+                >
+                    <div className="space-y-4">
+                        <Field label="登录账号">
+                            <Input readOnly value={administrator.administratorUsername} />
+                        </Field>
+                        <Field label="初始密码">
+                            <Input readOnly value={administrator.administratorInitialPassword} />
+                        </Field>
+                    </div>
+                </Modal>
+            )}
 
             <Modal
                 open={modulesOpen}
