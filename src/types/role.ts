@@ -9,6 +9,10 @@ export interface Role {
     menuIds: string[];
 }
 
+export function isSharedTenantAdministrator(role: { tenantId?: string | null; code?: string }) {
+    return role.tenantId == null && role.code === 'TENANT_ADMIN';
+}
+
 export interface RoleDataPermissions {
     organizationIds: string[];
     areaIds: string[];

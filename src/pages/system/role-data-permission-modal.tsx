@@ -1,3 +1,4 @@
+import { isSharedTenantAdministrator } from '@/types/role';
 import { useEffect, useState } from 'react';
 import { Button, Select } from 'antd';
 import { Field } from '@/components/form-field';
@@ -39,7 +40,7 @@ export default function RoleDataPermissionModal({ onClose }: { onClose: () => vo
                     if (page.elements.length === 0 || loaded.length >= page.total) break;
                     pageNumber += 1;
                 }
-                if (!cancelled) setRoles(loaded);
+                if (!cancelled) setRoles(loaded.filter((role) => !isSharedTenantAdministrator(role)));
             } catch (err) {
                 if (!cancelled) setError(getErrorMessage(err));
             } finally {

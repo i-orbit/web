@@ -1,3 +1,4 @@
+import { isSharedTenantAdministrator } from '@/types/role';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Input, Table, Tree } from 'antd';
 import type { TableColumnsType } from 'antd';
@@ -144,8 +145,9 @@ export function RoleManagement() {
                 { title: '角色名称', dataIndex: 'name' },
                 { title: '角色编码', dataIndex: 'code' },
                 { title: '描述', dataIndex: 'description' },
-                { title: '操作', render: (_, role) =>
-                    <Button type="link" onClick={() => setMenusRole(role)}>菜单授权</Button> },
+                { title: '操作', render: (_, role) => isSharedTenantAdministrator(role)
+                    ? <span className="text-gray-500">默认角色</span>
+                    : <Button type="link" onClick={() => setMenusRole(role)}>菜单授权</Button> },
             ]} />
         {menusRole && <RoleMenuPermissions role={menusRole} onClose={() => setMenusRole(undefined)} />}
         {dataOpen && <RoleDataPermissionModal onClose={() => setDataOpen(false)} />}

@@ -1,3 +1,4 @@
+import { isSharedTenantAdministrator } from '@/types/role';
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
 import MenuIcon from '@/components/menu-icon';
@@ -285,7 +286,7 @@ export default function MenuManagement() {
                 }
                 setAllTree(fullTree);
                 if (rolePage) {
-                    setRoles(rolePage.elements);
+                    setRoles(rolePage.elements.filter((role) => !isSharedTenantAdministrator(role)));
                 }
             } catch (err) {
                 if (!cancelled) {
