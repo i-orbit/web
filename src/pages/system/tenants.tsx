@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Checkbox, DatePicker, Input, InputNumber, Pagination, Select } from 'antd';
+import { Button, DatePicker, Input, Pagination, Select } from 'antd';
 import dayjs from 'dayjs';
 import Modal from '@/components/modal';
 import {
@@ -9,23 +9,31 @@ import {
     buttonPrimaryClassName,
     buttonSecondaryClassName,
 } from '@/components/form-field';
+import TenantOrdersModal from '@/pages/system/tenant-orders';
 import { moduleApi } from '@/services/module';
 import { getErrorMessage } from '@/services/request';
 import { tenantApi } from '@/services/tenant';
 import type { PageResult } from '@/types/common';
 import type { ModuleOption } from '@/types/menu';
-import type { CreatedTenant, Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
+import type {
+    CreatedTenant,
+    Tenant,
+    TenantPayload,
+    TenantQuota,
+    TenantQuotaDefinition,
+    TenantQuery,
+} from '@/types/tenant';
+import { fromLocalInput, toLocalInput } from '@/utils/datetime';
 import { formatDateTime } from '@/utils/format';
 
 interface TenantFormState {
     code: string;
     name: string;
+    shortName: string;
     status: number;
     deploymentMode: string;
     edition: string;
     expiredAtLocal: string;
-    maxUsers: string;
-    maxOnlineUsers: string;
     contactName: string;
     contactPhone: string;
     contactEmail: string;
@@ -36,12 +44,11 @@ interface TenantFormState {
 const EMPTY_FORM: TenantFormState = {
     code: '',
     name: '',
+    shortName: '',
     status: 1,
     deploymentMode: 'SAAS',
     edition: '',
     expiredAtLocal: '',
-    maxUsers: '',
-    maxOnlineUsers: '',
     contactName: '',
     contactPhone: '',
     contactEmail: '',
@@ -55,31 +62,6 @@ const EMPTY_PAGE: PageResult<Tenant> = {
     total: 0,
     elements: [],
 };
-
-function pad(value: number): string {
-    return String(value).padStart(2, '0');
-}
-
-function toLocalInput(iso: string | null): string {
-    if (!iso) {
-        return '';
-    }
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-        return '';
-    }
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
-        date.getHours(),
-    )}:${pad(date.getMinutes())}`;
-}
-
-function fromLocalInput(value: string): string | null {
-    if (!value) {
-        return null;
-    }
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
 
 export default function Tenants() {
     const [page, setPage] = useState<PageResult<Tenant>>(EMPTY_PAGE);
@@ -98,13 +80,13 @@ export default function Tenants() {
         CreatedTenant, 'administratorUsername' | 'administratorInitialPassword'
     > | null>(null);
 
-    const [modulesOpen, setModulesOpen] = useState(false);
-    const [moduleTenant, setModuleTenant] = useState<Tenant | null>(null);
+    const [quotaDefinitions, setQuotaDefinitions] = useState<TenantQuotaDefinition[]>([]);
     const [moduleOptions, setModuleOptions] = useState<ModuleOption[]>([]);
-    const [selectedModules, setSelectedModules] = useState<Set<string>>(new Set());
-    const [modulesLoading, setModulesLoading] = useState(false);
-    const [modulesSaving, setModulesSaving] = useState(false);
-    const [modulesError, setModulesError] = useState('');
+    const [editingQuotas, setEditingQuotas] = useState<TenantQuota[]>([]);
+
+    const [orderTenantId, setOrderTenantId] = useState<string | null>(null);
+    const [ordersOpen, setOrdersOpen] = useState(false);
+    const orderTenant = page.elements.find((tenant) => tenant.id === orderTenantId) ?? null;
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -122,6 +104,21 @@ export default function Tenants() {
         void load();
     }, [load]);
 
+    useEffect(() => {
+        let cancelled = false;
+        Promise.all([tenantApi.quotaDefinitions(), moduleApi.options()])
+            .then(([definitions, options]) => {
+                if (!cancelled) {
+                    setQuotaDefinitions(definitions);
+                    setModuleOptions(options);
+                }
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     function applyQuery(event: FormEvent) {
         event.preventDefault();
         setQuery((current) => ({
@@ -134,6 +131,7 @@ export default function Tenants() {
 
     function openCreate() {
         setEditingId(null);
+        setEditingQuotas([]);
         setForm({ ...EMPTY_FORM });
         setFormError('');
         setFormOpen(true);
@@ -141,15 +139,15 @@ export default function Tenants() {
 
     function openEdit(tenant: Tenant) {
         setEditingId(tenant.id);
+        setEditingQuotas(tenant.quotas ?? []);
         setForm({
             code: tenant.code,
             name: tenant.name,
+            shortName: tenant.shortName || '',
             status: tenant.status,
             deploymentMode: tenant.deploymentMode || 'SAAS',
             edition: tenant.edition || '',
             expiredAtLocal: toLocalInput(tenant.expiredAt),
-            maxUsers: tenant.maxUsers === null ? '' : String(tenant.maxUsers),
-            maxOnlineUsers: tenant.maxOnlineUsers === null ? '' : String(tenant.maxOnlineUsers),
             contactName: tenant.contactName || '',
             contactPhone: tenant.contactPhone || '',
             contactEmail: tenant.contactEmail || '',
@@ -160,11 +158,25 @@ export default function Tenants() {
         setFormOpen(true);
     }
 
+    function openOrders(tenant: Tenant) {
+        setOrderTenantId(tenant.id);
+        setOrdersOpen(true);
+    }
+
+    function quotaValue(code: string): string {
+        const quota = editingQuotas.find((item) => item.code === code);
+        return quota?.value == null ? '' : String(quota.value);
+    }
+
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
         if (saving) return;
         if (!form.code.trim() || !form.name.trim()) {
             setFormError('租户编码和租户名称不能为空');
+            return;
+        }
+        if (Array.from(form.shortName.trim()).length > 4) {
+            setFormError('租户简称最多4个字');
             return;
         }
         if (!form.contactName.trim() || !form.contactPhone.trim() || !form.contactEmail.trim()) {
@@ -178,12 +190,11 @@ export default function Tenants() {
                 id: editingId || undefined,
                 code: form.code.trim(),
                 name: form.name.trim(),
+                shortName: form.shortName.trim(),
                 status: form.status,
                 deploymentMode: form.deploymentMode || undefined,
                 edition: form.edition.trim() || undefined,
                 expiredAt: fromLocalInput(form.expiredAtLocal),
-                maxUsers: form.maxUsers === '' ? null : Number(form.maxUsers),
-                maxOnlineUsers: form.maxOnlineUsers === '' ? null : Number(form.maxOnlineUsers),
                 contactName: form.contactName.trim(),
                 contactPhone: form.contactPhone.trim(),
                 contactEmail: form.contactEmail.trim(),
@@ -221,54 +232,6 @@ export default function Tenants() {
         }
     }
 
-    async function openModules(tenant: Tenant) {
-        setModuleTenant(tenant);
-        setModulesOpen(true);
-        setModulesError('');
-        setModulesLoading(true);
-        setSelectedModules(new Set());
-        try {
-            const [options, enabled] = await Promise.all([
-                moduleApi.options(),
-                tenantApi.modules(tenant.id),
-            ]);
-            setModuleOptions(options);
-            setSelectedModules(new Set(enabled));
-        } catch (err) {
-            setModulesError(getErrorMessage(err));
-        } finally {
-            setModulesLoading(false);
-        }
-    }
-
-    function toggleModule(code: string) {
-        setSelectedModules((current) => {
-            const next = new Set(current);
-            if (next.has(code)) {
-                next.delete(code);
-            } else {
-                next.add(code);
-            }
-            return next;
-        });
-    }
-
-    async function saveModules() {
-        if (!moduleTenant) {
-            return;
-        }
-        setModulesSaving(true);
-        setModulesError('');
-        try {
-            await tenantApi.updateModules(moduleTenant.id, Array.from(selectedModules));
-            setModulesOpen(false);
-        } catch (err) {
-            setModulesError(getErrorMessage(err));
-        } finally {
-            setModulesSaving(false);
-        }
-    }
-
     return (
         <div className="orbit-page">
             <div className="orbit-search">
@@ -276,7 +239,7 @@ export default function Tenants() {
                     <Input
                         allowClear
                         style={{ width: 280 }}
-                        placeholder="搜索编码 / 名称"
+                        placeholder="搜索编码 / 名称 / 简称"
                         value={keywordInput}
                         onChange={(event) => setKeywordInput(event.target.value)}
                     />
@@ -317,7 +280,7 @@ export default function Tenants() {
                                 <th className="px-4 py-3">部署模式</th>
                                 <th className="px-4 py-3">版本</th>
                                 <th className="px-4 py-3">到期时间</th>
-                                <th className="px-4 py-3">上限（用户/在线）</th>
+                                <th className="px-4 py-3">配额（订单生效）</th>
                                 <th className="px-4 py-3">联系人</th>
                                 <th className="px-4 py-3 text-right">操作</th>
                             </tr>
@@ -333,6 +296,11 @@ export default function Tenants() {
                                     </td>
                                     <td className="px-4 py-3 font-medium text-gray-900">
                                         {tenant.name}
+                                        {tenant.shortName && (
+                                            <span className="ml-2 rounded-[2px] bg-primary-50 px-1.5 py-0.5 text-[11px] font-normal text-primary-600">
+                                                {tenant.shortName}
+                                            </span>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3">
                                         <StatusBadge status={tenant.status} />
@@ -347,8 +315,16 @@ export default function Tenants() {
                                         {formatDateTime(tenant.expiredAt)}
                                     </td>
                                     <td className="px-4 py-3 text-gray-500">
-                                        {tenant.maxUsers ?? '不限'} /{' '}
-                                        {tenant.maxOnlineUsers ?? '不限'}
+                                        {tenant.quotas && tenant.quotas.length > 0
+                                            ? tenant.quotas
+                                                  .map(
+                                                      (quota) =>
+                                                          `${quota.name} ${
+                                                              quota.value ?? '不限'
+                                                          }${quota.unit ?? ''}`,
+                                                  )
+                                                  .join(' / ')
+                                            : '—'}
                                     </td>
                                     <td className="px-4 py-3 text-gray-500">
                                         {tenant.contactName || '—'}
@@ -365,9 +341,9 @@ export default function Tenants() {
                                         <button
                                             type="button"
                                             className={`${buttonLinkClassName} ml-3`}
-                                            onClick={() => void openModules(tenant)}
+                                            onClick={() => openOrders(tenant)}
                                         >
-                                            模块
+                                            订单
                                         </button>
                                         <button
                                             type="button"
@@ -446,7 +422,7 @@ export default function Tenants() {
                     className="space-y-4"
                     onSubmit={(event) => void handleSubmit(event)}
                 >
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                         <Field label="租户编码" required>
                             <Input
                                 value={form.code}
@@ -457,6 +433,16 @@ export default function Tenants() {
                             <Input
                                 value={form.name}
                                 onChange={(event) => setForm({ ...form, name: event.target.value })}
+                            />
+                        </Field>
+                        <Field label="租户简称" hint="最多4个字，显示在侧边栏；留空默认取名称前4个字">
+                            <Input
+                                maxLength={4}
+                                showCount
+                                value={form.shortName}
+                                onChange={(event) =>
+                                    setForm({ ...form, shortName: event.target.value })
+                                }
                             />
                         </Field>
                     </div>
@@ -508,34 +494,20 @@ export default function Tenants() {
                                 }
                             />
                         </Field>
-                        <Field label="用户数上限" hint="留空表示不限">
-                            <InputNumber
-                                style={{ width: '100%' }}
-                                min={0}
-                                value={form.maxUsers === '' ? null : Number(form.maxUsers)}
-                                onChange={(value) =>
-                                    setForm({
-                                        ...form,
-                                        maxUsers: value === null ? '' : String(value),
-                                    })
-                                }
-                            />
-                        </Field>
-                        <Field label="在线数上限" hint="留空表示不限">
-                            <InputNumber
-                                style={{ width: '100%' }}
-                                min={0}
-                                value={
-                                    form.maxOnlineUsers === '' ? null : Number(form.maxOnlineUsers)
-                                }
-                                onChange={(value) =>
-                                    setForm({
-                                        ...form,
-                                        maxOnlineUsers: value === null ? '' : String(value),
-                                    })
-                                }
-                            />
-                        </Field>
+                        {quotaDefinitions.map((definition) => (
+                            <Field
+                                key={definition.code}
+                                label={definition.name}
+                                hint="由租户订单控制，不可直接修改"
+                            >
+                                <Input
+                                    disabled
+                                    placeholder="不限"
+                                    value={quotaValue(definition.code)}
+                                    suffix={definition.unit || undefined}
+                                />
+                            </Field>
+                        ))}
                     </div>
                     <div className="grid grid-cols-3 gap-4">
                         <Field label="联系人" required>
@@ -609,63 +581,14 @@ export default function Tenants() {
                 </Modal>
             )}
 
-            <Modal
-                open={modulesOpen}
-                title={`设置租户模块${moduleTenant ? ` · ${moduleTenant.name}` : ''}`}
-                description="勾选该租户已开通的功能模块，租户管理员只能为已开通模块配置正常菜单。"
-                onClose={() => setModulesOpen(false)}
-                footer={
-                    <>
-                        <button
-                            type="button"
-                            className={buttonSecondaryClassName}
-                            onClick={() => setModulesOpen(false)}
-                        >
-                            取消
-                        </button>
-                        <button
-                            type="button"
-                            className={buttonPrimaryClassName}
-                            disabled={modulesSaving || modulesLoading}
-                            onClick={() => void saveModules()}
-                        >
-                            {modulesSaving ? '保存中...' : '保存'}
-                        </button>
-                    </>
-                }
-            >
-                {modulesLoading ? (
-                    <p className="text-sm text-gray-400">加载中...</p>
-                ) : (
-                    <div className="space-y-2">
-                        {moduleOptions.length === 0 && (
-                            <p className="text-sm text-gray-400">
-                                暂无可选功能模块，请先创建功能模块。
-                            </p>
-                        )}
-                        {moduleOptions.map((option) => (
-                            <label
-                                key={option.code}
-                                className="flex cursor-pointer items-center gap-3 rounded-md border border-gray-200 px-3 py-2 text-sm hover:bg-gray-50"
-                            >
-                                <Checkbox
-                                    checked={option.systemBasic === 1 || selectedModules.has(option.code)}
-                                    disabled={option.systemBasic === 1}
-                                    onChange={() => toggleModule(option.code)}
-                                />
-                                <span className="font-medium text-gray-800">{option.name}</span>
-                                {option.systemBasic === 1 && (
-                                    <span className="text-xs text-gray-500">默认开通</span>
-                                )}
-                                <span className="font-mono text-xs text-gray-400">
-                                    {option.code}
-                                </span>
-                            </label>
-                        ))}
-                    </div>
-                )}
-                {modulesError && <p className="mt-3 text-sm text-red-500">{modulesError}</p>}
-            </Modal>
+            <TenantOrdersModal
+                open={ordersOpen}
+                tenant={orderTenant}
+                quotaDefinitions={quotaDefinitions}
+                moduleOptions={moduleOptions}
+                onClose={() => setOrdersOpen(false)}
+                onChanged={() => void load()}
+            />
         </div>
     );
 }

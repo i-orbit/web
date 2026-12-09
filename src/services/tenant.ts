@@ -1,6 +1,12 @@
 import { iamClient } from '@/services/request';
 import type { PageResult } from '@/types/common';
-import type { CreatedTenant, Tenant, TenantPayload, TenantQuery } from '@/types/tenant';
+import type {
+    CreatedTenant,
+    Tenant,
+    TenantPayload,
+    TenantQuotaDefinition,
+    TenantQuery,
+} from '@/types/tenant';
 
 export const tenantApi = {
     current: () => iamClient.get<Tenant | null>('/api/tenants/current'),
@@ -17,6 +23,5 @@ export const tenantApi = {
 
     modules: (id: string) => iamClient.get<string[]>(`/api/tenants/${id}/modules`),
 
-    updateModules: (id: string, modules: string[]) =>
-        iamClient.put<string[]>(`/api/tenants/${id}/modules`, { modules }),
+    quotaDefinitions: () => iamClient.get<TenantQuotaDefinition[]>('/api/tenants/quotas'),
 };

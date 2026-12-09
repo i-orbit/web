@@ -164,7 +164,6 @@ export default function BasicLayout() {
     const isAdmin = scope?.scope === 'ADMIN';
     const navMenus = useMemo(() => flattenAdminRoots(menus), [menus]);
     const pageTitle = resolvePageTitle(location.pathname);
-    const hasMenuManagement = flattenMenuTree(navMenus).some((node) => node.path === '/system/menus');
 
     useEffect(() => {
         if (!user?.id) {
@@ -215,37 +214,9 @@ export default function BasicLayout() {
         };
     }, [user?.id, isAdmin]);
 
-    const menuItems = useMemo<MenuProps['items']>(() => {
-        const items: NonNullable<MenuProps['items']> = [];
-        const businessItems = toMenuItems(navMenus);
-        if (businessItems.length > 0) {
-            if (collapsed) {
-                items.push(...businessItems);
-            } else {
-                items.push({ type: 'group', label: '业务菜单', children: businessItems });
-            }
-        }
-        if (scope?.scope === 'NORMAL' && !hasMenuManagement) {
-            const systemItems: NonNullable<MenuProps['items']> = [
-                {
-                    key: 'system-menus',
-                    icon: <SettingOutlined />,
-                    label: <Link to="/system/menus">菜单管理</Link>,
-                },
-            ];
-            if (collapsed) {
-                items.push(...systemItems);
-            } else {
-                items.push({ type: 'group', label: '系统管理', children: systemItems });
-            }
-        }
-        return items;
-    }, [navMenus, scope, collapsed, hasMenuManagement]);
+    const menuItems = useMemo<MenuProps['items']>(() => toMenuItems(navMenus), [navMenus]);
 
     const selectedKeys = useMemo(() => {
-        if (location.pathname === '/system/menus' && !hasMenuManagement) {
-            return ['system-menus'];
-        }
         const match = flattenMenuTree(navMenus)
             .filter((node) => Boolean(node.path))
             .sort((left, right) => (right.path?.length ?? 0) - (left.path?.length ?? 0))
@@ -255,15 +226,37 @@ export default function BasicLayout() {
                     location.pathname.startsWith(`${node.path}/`),
             );
         return match ? [match.id] : [];
-    }, [location.pathname, navMenus, hasMenuManagement]);
+    }, [location.pathname, navMenus]);
 
     useEffect(() => {
         if (collapsed) {
             return;
         }
-        const keys = navMenus.filter((node) => node.children.length > 0).map((node) => node.id);
-        setOpenKeys((current) => Array.from(new Set([...current, ...keys])));
-    }, [navMenus, collapsed]);
+        const all = flattenMenuTree(navMenus);
+        const byId = new Map(all.map((node) => [node.id, node]));
+        const match = all
+            .filter((node) => Boolean(node.path))
+            .sort((left, right) => (right.path?.length ?? 0) - (left.path?.length ?? 0))
+            .find(
+                (node) =>
+                    location.pathname === node.path ||
+                    location.pathname.startsWith(`${node.path}/`),
+            );
+        if (!match) {
+            return;
+        }
+        const ancestors: string[] = [];
+        const seen = new Set<string>();
+        let cursor: MenuNode | undefined = match.parentId ? byId.get(match.parentId) : undefined;
+        while (cursor && !seen.has(cursor.id)) {
+            seen.add(cursor.id);
+            ancestors.unshift(cursor.id);
+            cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
+        }
+        if (ancestors.length > 0) {
+            setOpenKeys((current) => Array.from(new Set([...current, ...ancestors])));
+        }
+    }, [navMenus, collapsed, location.pathname]);
 
     const breadcrumbItems = useMemo<NonNullable<BreadcrumbProps['items']>>(() => {
         const pathname = location.pathname;
@@ -280,10 +273,6 @@ export default function BasicLayout() {
         }
         if (pathname === '/account') {
             items.push({ title: '个人中心' });
-            return items;
-        }
-        if (pathname === '/system/menus' && !hasMenuManagement) {
-            items.push({ title: '菜单管理' });
             return items;
         }
         const all = flattenMenuTree(navMenus);
@@ -311,7 +300,7 @@ export default function BasicLayout() {
         }
         items.push({ title: pageTitle });
         return items;
-    }, [location.pathname, navMenus, pageTitle, hasMenuManagement]);
+    }, [location.pathname, navMenus, pageTitle]);
 
     const userMenuItems = useMemo<MenuProps['items']>(
         () => [
@@ -407,7 +396,7 @@ export default function BasicLayout() {
                                         后台
                                     </Tag>
                                 ) : (
-                                    tenant?.name && (
+                                    (tenant?.shortName || tenant?.name) && (
                                         <Tag
                                             color="blue"
                                             title={tenant.name}
@@ -419,7 +408,7 @@ export default function BasicLayout() {
                                                 verticalAlign: 'middle',
                                             }}
                                         >
-                                            {tenant.name}
+                                            {tenant.shortName || tenant.name}
                                         </Tag>
                                     )
                                 )}
@@ -445,6 +434,7 @@ export default function BasicLayout() {
                             items={menuItems}
                             selectedKeys={selectedKeys}
                             openKeys={collapsed ? undefined : openKeys}
+                            inlineIndent={14}
                             onOpenChange={(keys) => setOpenKeys(keys)}
                             style={{
                                 background: 'transparent',
