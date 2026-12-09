@@ -115,7 +115,11 @@ function toMenuItems(nodes: MenuNode[]): NonNullable<MenuProps['items']> {
             key: node.id,
             icon: (
                 <span className="inline-flex w-4 justify-center text-[15px] leading-none">
-                    <MenuIcon value={node.icon} fallback="•" />
+                    <MenuIcon
+                        value={node.icon}
+                        fallback="•"
+                        className="data-[menu-icon=svg]:brightness-0 data-[menu-icon=svg]:invert"
+                    />
                 </span>
             ),
             label: children ? node.name : menuLabel(node),

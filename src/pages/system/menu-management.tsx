@@ -98,7 +98,7 @@ function MenuCheckboxTree({
                             checked={checkedIds.has(node.id)}
                             onChange={() => onToggle(node)}
                         />
-                        <MenuIcon value={node.icon} />
+                        <MenuIcon value={node.icon} className="data-[menu-icon=svg]:brightness-0" />
                         <span>{node.name}</span>
                         <span className="font-mono text-xs text-gray-400">{node.code}</span>
                     </label>
@@ -159,7 +159,7 @@ function MenuRows({
                                 ) : (
                                     <span className="w-4" />
                                 )}
-                                <MenuIcon value={node.icon} />
+                                <MenuIcon value={node.icon} className="data-[menu-icon=svg]:brightness-0" />
                                 <span className="font-medium text-gray-900">{node.name}</span>
                                 <span
                                     className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-normal ${

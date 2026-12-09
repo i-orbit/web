@@ -80,7 +80,7 @@ function StandardMenuRows({
                                 className="flex items-center gap-1"
                                 style={{ paddingLeft: `${depth * 20}px` }}
                             >
-                                <MenuIcon value={node.icon} />
+                                <MenuIcon value={node.icon} className="data-[menu-icon=svg]:brightness-0" />
                                 <span className="font-medium text-gray-900">{node.name}</span>
                             </div>
                         </td>
