@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/modal';
@@ -166,6 +167,7 @@ function ItemRow({
 }
 
 export default function DictionaryItems() {
+    const { confirm, dialog } = useConfirmDialog();
     const [categories, setCategories] = useState<DictionaryCategory[]>([]);
     const [selectedCode, setSelectedCode] = useState('');
     const [category, setCategory] = useState<DictionaryCategory | null>(null);
@@ -312,7 +314,7 @@ export default function DictionaryItems() {
     }
 
     async function handleDelete(item: DictionaryItem) {
-        if (!window.confirm(`确认删除字典项「${item.name}」？存在子字典项时无法删除。`)) {
+        if (!(await confirm('删除字典项', `确认删除字典项「${item.name}」？存在子字典项时无法删除。`))) {
             return;
         }
         try {
@@ -325,10 +327,11 @@ export default function DictionaryItems() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             <div className="orbit-search">
                 <div className="flex flex-wrap items-center gap-3">
                     <div className="orbit-search-field">
-                        <label htmlFor="dictionary-item-category">字典分类</label>
+                        <label htmlFor="dictionary-item-category">字典分类:</label>
                         <Select
                             id="dictionary-item-category"
                             style={{ width: 260 }}
@@ -384,7 +387,7 @@ export default function DictionaryItems() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button
+                    <Button size="small"
                         type="primary"
 
                         onClick={openCreate}

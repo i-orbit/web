@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button, DatePicker, Input, Pagination, Select } from 'antd';
 import dayjs from 'dayjs';
@@ -64,6 +65,7 @@ const EMPTY_PAGE: PageResult<Tenant> = {
 };
 
 export default function Tenants() {
+    const { confirm, dialog } = useConfirmDialog();
     const [page, setPage] = useState<PageResult<Tenant>>(EMPTY_PAGE);
     const [query, setQuery] = useState<TenantQuery>({ pageNumber: 1, pageSize: 10 });
     const [keywordInput, setKeywordInput] = useState('');
@@ -221,7 +223,7 @@ export default function Tenants() {
 
     async function handleToggleStatus(tenant: Tenant) {
         const action = tenant.status === 1 ? '禁用' : '启用';
-        if (!window.confirm(`确认${action}租户「${tenant.name}」？`)) {
+        if (!(await confirm(`${action}租户`, `确认${action}租户「${tenant.name}」？`))) {
             return;
         }
         try {
@@ -234,10 +236,11 @@ export default function Tenants() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             <div className="orbit-search">
                 <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
                     <div className="orbit-search-field">
-                        <label htmlFor="tenant-keywords">关键词</label>
+                        <label htmlFor="tenant-keywords">关键词:</label>
                         <Input
                             id="tenant-keywords"
                             allowClear
@@ -248,7 +251,7 @@ export default function Tenants() {
                         />
                     </div>
                     <div className="orbit-search-field">
-                        <label htmlFor="tenant-status">状态</label>
+                        <label htmlFor="tenant-status">状态:</label>
                         <Select
                             id="tenant-status"
                             style={{ width: 140 }}
@@ -280,7 +283,7 @@ export default function Tenants() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" onClick={openCreate}>
+                    <Button size="small" type="primary" onClick={openCreate}>
                         新建租户
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {page.total} 条</span>

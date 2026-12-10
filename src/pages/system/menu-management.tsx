@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { isSharedTenantAdministrator } from '@/types/role';
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
@@ -241,6 +242,7 @@ function MenuRows({
 }
 
 export default function MenuManagement() {
+    const { confirm, dialog } = useConfirmDialog();
     const [scope, setScope] = useState<MenuScope | null>(null);
     const [scopeError, setScopeError] = useState('');
     const [tree, setTree] = useState<MenuNode[]>([]);
@@ -431,7 +433,7 @@ export default function MenuManagement() {
     }
 
     async function handleDelete(node: MenuNode) {
-        if (!window.confirm(`确认删除菜单「${node.name}」？存在子菜单时无法删除。`)) {
+        if (!(await confirm('删除菜单', `确认删除菜单「${node.name}」？存在子菜单时无法删除。`))) {
             return;
         }
         try {
@@ -528,10 +530,11 @@ export default function MenuManagement() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             <div className="orbit-search">
                 <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
                     <div className="orbit-search-field">
-                        <label htmlFor="menu-keywords">关键词</label>
+                        <label htmlFor="menu-keywords">关键词:</label>
                         <Input
                             id="menu-keywords"
                             allowClear
@@ -543,7 +546,7 @@ export default function MenuManagement() {
                     </div>
                     {scope?.scope === 'NORMAL' && (
                         <div className="orbit-search-field">
-                            <label htmlFor="menu-module">功能模块</label>
+                            <label htmlFor="menu-module">功能模块:</label>
                             <Select
                                 id="menu-module"
                                 style={{ width: 200 }}
@@ -580,15 +583,15 @@ export default function MenuManagement() {
                 <div className="orbit-toolbar">
                     {scope?.scope === 'NORMAL' && (
                         <>
-                            <Button onClick={openRoleModal}>
+                            <Button size="small" onClick={openRoleModal}>
                                 角色菜单授权
                             </Button>
-                            <Button onClick={() => setDataPermissionsOpen(true)}>
+                            <Button size="small" onClick={() => setDataPermissionsOpen(true)}>
                                 角色数据授权
                             </Button>
                         </>
                     )}
-                    <Button type="primary" onClick={openCreate} disabled={!scope}>
+                    <Button size="small" type="primary" onClick={openCreate} disabled={!scope}>
                         新建菜单
                     </Button>
                 </div>

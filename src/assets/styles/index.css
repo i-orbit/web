@@ -171,6 +171,11 @@ body {
     overflow-x: auto;
 }
 
+.orbit-panel > .orbit-table-scroll,
+.orbit-panel > .ant-table-wrapper {
+    margin-inline: 15px;
+}
+
 .orbit-dashboard {
     gap: 16px;
 }
@@ -335,6 +340,13 @@ body {
 }
 
 /* Dialog layout */
+
+.orbit-confirm-dialog .ant-modal-header,
+.orbit-confirm-dialog .ant-modal-close,
+.orbit-confirm-dialog .ant-modal-close:hover,
+.orbit-confirm-dialog .ant-modal-close:active {
+    background: transparent;
+}
 
 .orbit-modal.ant-modal {
     --orbit-modal-inset: clamp(12px, 5dvh, 48px);

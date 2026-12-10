@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Input, InputNumber, Select } from 'antd';
@@ -146,6 +147,7 @@ function StandardMenuRows({
 }
 
 export default function StandardMenuManagement() {
+    const { confirm, dialog } = useConfirmDialog();
     const { moduleCode = '' } = useParams<{ moduleCode: string }>();
     const [module, setModule] = useState<Module | null>(null);
     const [tree, setTree] = useState<StandardMenuNode[]>([]);
@@ -249,7 +251,7 @@ export default function StandardMenuManagement() {
     }
 
     async function handleDelete(node: StandardMenuNode) {
-        if (!window.confirm(`确认删除标准菜单「${node.name}」？存在子菜单时无法删除。`)) {
+        if (!(await confirm('删除标准菜单', `确认删除标准菜单「${node.name}」？存在子菜单时无法删除。`))) {
             return;
         }
         try {
@@ -284,9 +286,10 @@ export default function StandardMenuManagement() {
 
     async function handleSync() {
         if (
-            !window.confirm(
+            !(await confirm(
+                '同步标准菜单',
                 '将把当前标准菜单同步到所有已开通该模块的租户：补充缺失菜单，并覆盖已派生菜单的名称、路径、组件、图标、打开方式、排序、显示和状态。是否继续？',
-            )
+            ))
         ) {
             return;
         }
@@ -305,6 +308,7 @@ export default function StandardMenuManagement() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             {(error || message) && (
                 <div
                     className={`mb-2 rounded-[3px] border px-3 py-2 text-[13px] ${
@@ -320,14 +324,14 @@ export default function StandardMenuManagement() {
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
                     <div className="flex items-center gap-2">
-                        <Button
+                        <Button size="small"
 
                             disabled={syncLoading || loading}
                             onClick={() => void handleSync()}
                         >
                             {syncLoading ? '同步中...' : '同步到租户'}
                         </Button>
-                        <Button type="primary" onClick={openCreate}>
+                        <Button size="small" type="primary" onClick={openCreate}>
                             新建标准菜单
                         </Button>
                     </div>

@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, Input, InputNumber, Select } from 'antd';
@@ -24,6 +25,7 @@ const EMPTY_FORM: ModulePayload = {
 };
 
 export default function ModuleManagement() {
+    const { confirm, dialog } = useConfirmDialog();
     const navigate = useNavigate();
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(false);
@@ -119,7 +121,7 @@ export default function ModuleManagement() {
 
     async function handleDelete(item: Module) {
         if (
-            !window.confirm(`确认删除功能模块「${item.name}」？已被菜单或租户使用的模块无法删除。`)
+            !(await confirm('删除功能模块', `确认删除功能模块「${item.name}」？已被菜单或租户使用的模块无法删除。`))
         ) {
             return;
         }
@@ -133,6 +135,7 @@ export default function ModuleManagement() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             <div className="orbit-search">
                 <form className="flex flex-wrap items-center gap-3" onSubmit={(event) => {
                     event.preventDefault();
@@ -144,7 +147,7 @@ export default function ModuleManagement() {
                     void load();
                 }}>
                     <div className="orbit-search-field">
-                        <label htmlFor="module-keywords">关键词</label>
+                        <label htmlFor="module-keywords">关键词:</label>
                         <Input
                             id="module-keywords"
                             allowClear
@@ -154,7 +157,7 @@ export default function ModuleManagement() {
                         />
                     </div>
                     <div className="orbit-search-field">
-                        <label htmlFor="module-status">状态</label>
+                        <label htmlFor="module-status">状态:</label>
                         <Select
                             id="module-status"
                             style={{ width: 140 }}
@@ -186,7 +189,7 @@ export default function ModuleManagement() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" onClick={openCreate}>
+                    <Button size="small" type="primary" onClick={openCreate}>
                         新建模块
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {filtered.length} 条</span>

@@ -1,3 +1,4 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Button, Input, InputNumber, Select } from 'antd';
 import Modal from '@/components/modal';
@@ -167,6 +168,7 @@ function CategoryRow({
 }
 
 export default function DictionaryCategories() {
+    const { confirm, dialog } = useConfirmDialog();
     const [categories, setCategories] = useState<DictionaryCategory[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -258,7 +260,7 @@ export default function DictionaryCategories() {
 
     async function handleDelete(item: DictionaryCategory) {
         if (
-            !window.confirm(`确认删除数据字典分类「${item.name}」？存在子分类或字典项时无法删除。`)
+            !(await confirm('删除数据字典分类', `确认删除数据字典分类「${item.name}」？存在子分类或字典项时无法删除。`))
         ) {
             return;
         }
@@ -272,6 +274,7 @@ export default function DictionaryCategories() {
 
     return (
         <div className="orbit-page">
+            {dialog}
             {error && (
                 <div className="mb-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
                     {error}
@@ -280,7 +283,7 @@ export default function DictionaryCategories() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" onClick={openCreate}>
+                    <Button size="small" type="primary" onClick={openCreate}>
                         新建分类
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {categories.length} 条</span>

@@ -205,7 +205,7 @@ export default function UserGroupManagement() {
                     setRevision((value) => value + 1);
                 }}>
                     <div className="orbit-search-field">
-                        <label htmlFor="user-group-keywords">关键词</label>
+                        <label htmlFor="user-group-keywords">关键词:</label>
                         <Input id="user-group-keywords" name="keywords" allowClear className="max-w-xs" placeholder="搜索名称或用途" />
                     </div>
                     <div className="ms-auto flex gap-2">
@@ -221,7 +221,7 @@ export default function UserGroupManagement() {
             {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" disabled={Boolean(detailLoading)}
+                    <Button size="small" type="primary" disabled={Boolean(detailLoading)}
                         onClick={() => { setSelected(undefined); setEditing(true); }}>新建用户组</Button>
                 </div>
                 <Table rowKey="id" dataSource={groups} loading={loading} pagination={false} scroll={{ x: 'max-content' }} columns={[

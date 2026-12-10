@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal } from 'antd';
 
 interface ConfirmDialogProps {
@@ -12,7 +12,7 @@ interface ConfirmDialogProps {
 }
 
 /**
- * 通用确认弹窗，替代 window.confirm，保持与系统弹窗一致的视觉风格。
+ * Renders the confirmation dialog with the supplied copy and action callbacks.
  */
 export default function ConfirmDialog({
     open,
@@ -25,8 +25,10 @@ export default function ConfirmDialog({
 }: ConfirmDialogProps) {
     return (
         <Modal
+            className="orbit-confirm-dialog"
             open={open}
             title={title}
+            mask={{ closable: false }}
             onCancel={onCancel}
             footer={
                 <>
@@ -51,4 +53,45 @@ export default function ConfirmDialog({
             <p className="text-sm leading-relaxed text-gray-600">{message}</p>
         </Modal>
     );
+}
+
+/** Returns a confirmation prompt and its dialog. The prompt resolves to true on approval. */
+export function useConfirmDialog() {
+    const [prompt, setPrompt] = useState<{ title: string; message: string }>();
+    const pending = useRef<((approved: boolean) => void) | null>(null);
+
+    useEffect(() => () => {
+        pending.current?.(false);
+        pending.current = null;
+    }, []);
+
+    /** Opens a prompt with the given title and message and resolves with the user's decision. */
+    function confirm(title: string, message: string): Promise<boolean> {
+        if (pending.current) return Promise.resolve(false);
+        return new Promise((resolve) => {
+            pending.current = resolve;
+            setPrompt({ title, message });
+        });
+    }
+
+    /** Closes the prompt and resolves the pending request with the given decision. */
+    function settle(approved: boolean): void {
+        const resolve = pending.current;
+        pending.current = null;
+        setPrompt(undefined);
+        resolve?.(approved);
+    }
+
+    return {
+        confirm,
+        dialog: (
+            <ConfirmDialog
+                open={Boolean(prompt)}
+                title={prompt?.title ?? ''}
+                message={prompt?.message}
+                onConfirm={() => settle(true)}
+                onCancel={() => settle(false)}
+            />
+        ),
+    };
 }

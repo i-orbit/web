@@ -59,7 +59,7 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
                         setRevision((value) => value + 1);
                     }}>
                         <div className="orbit-search-field">
-                            <label htmlFor="directory-keywords">关键词</label>
+                            <label htmlFor="directory-keywords">关键词:</label>
                             <Input id="directory-keywords" name="keywords" allowClear className="max-w-xs" placeholder="搜索姓名或用户名" />
                         </div>
                         <div className="ms-auto flex gap-2">
@@ -164,7 +164,7 @@ export function RoleManagement() {
     const [dataOpen, setDataOpen] = useState(false);
     return <>
         <Directory load={roleApi.pagination}
-            actions={<Button onClick={() => setDataOpen(true)}>角色数据授权</Button>}
+            actions={<Button size="small" onClick={() => setDataOpen(true)}>角色数据授权</Button>}
             columns={[
                 { title: '角色名称', dataIndex: 'name' },
                 { title: '角色编码', dataIndex: 'code' },
