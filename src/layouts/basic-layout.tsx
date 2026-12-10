@@ -476,7 +476,7 @@ export default function BasicLayout() {
                     </div>
 
                     {!collapsed && (
-                        <div className="border-t border-slate-800 px-4 py-3 text-[11px] text-slate-500">
+                        <div className="shrink-0 border-t border-slate-800 px-4 py-3 text-center text-[11px] text-slate-500">
                             Orbit 智慧运营管理平台
                         </div>
                     )}
@@ -546,12 +546,13 @@ export default function BasicLayout() {
                     </div>
                 </Layout.Header>
 
+                {breadcrumbItems.length > 0 && (
+                    <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
+                )}
+
                 <Layout.Content ref={workspaceRef} className="orbit-workspace">
                     <div className="orbit-workspace-inner">
                         <header className="orbit-page-heading">
-                            {breadcrumbItems.length > 0 && (
-                                <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
-                            )}
                             <h1>{pageTitle}</h1>
                         </header>
                         <Outlet />
