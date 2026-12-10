@@ -116,6 +116,19 @@ body {
     padding: 12px 16px;
 }
 
+.orbit-search-field {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 8px;
+}
+
+.orbit-search-field > label {
+    flex-shrink: 0;
+    color: var(--orbit-muted);
+}
+
 .orbit-search .ant-input-affix-wrapper,
 .orbit-search .ant-select {
     max-width: 100%;

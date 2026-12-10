@@ -236,24 +236,39 @@ export default function Tenants() {
         <div className="orbit-page">
             <div className="orbit-search">
                 <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
-                    <Input
-                        allowClear
-                        style={{ width: 280 }}
-                        placeholder="搜索编码 / 名称 / 简称"
-                        value={keywordInput}
-                        onChange={(event) => setKeywordInput(event.target.value)}
-                    />
-                    <Select
-                        style={{ width: 140 }}
-                        value={statusInput}
-                        onChange={(value) => setStatusInput(value)}
-                        options={[
-                            { value: '', label: '全部状态' },
-                            { value: '1', label: '启用' },
-                            { value: '0', label: '禁用' },
-                        ]}
-                    />
-                    <Button htmlType="submit">查询</Button>
+                    <div className="orbit-search-field">
+                        <label htmlFor="tenant-keywords">关键词</label>
+                        <Input
+                            id="tenant-keywords"
+                            allowClear
+                            style={{ width: 280 }}
+                            placeholder="搜索编码 / 名称 / 简称"
+                            value={keywordInput}
+                            onChange={(event) => setKeywordInput(event.target.value)}
+                        />
+                    </div>
+                    <div className="orbit-search-field">
+                        <label htmlFor="tenant-status">状态</label>
+                        <Select
+                            id="tenant-status"
+                            style={{ width: 140 }}
+                            value={statusInput}
+                            onChange={(value) => setStatusInput(value)}
+                            options={[
+                                { value: '', label: '全部状态' },
+                                { value: '1', label: '启用' },
+                                { value: '0', label: '禁用' },
+                            ]}
+                        />
+                    </div>
+                    <div className="ms-auto flex gap-2">
+                        <Button htmlType="submit">查询</Button>
+                        <Button htmlType="reset" onClick={() => {
+                            setKeywordInput('');
+                            setStatusInput('');
+                            setQuery(({ pageSize }) => ({ pageNumber: 1, pageSize }));
+                        }}>重置</Button>
+                    </div>
                 </form>
             </div>
 

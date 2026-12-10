@@ -530,28 +530,43 @@ export default function MenuManagement() {
         <div className="orbit-page">
             <div className="orbit-search">
                 <form className="flex flex-wrap items-center gap-3" onSubmit={applyQuery}>
-                    <Input
-                        allowClear
-                        style={{ width: 280 }}
-                        placeholder="搜索名称 / 编码 / 路由"
-                        value={keywordInput}
-                        onChange={(event) => setKeywordInput(event.target.value)}
-                    />
-                    {scope?.scope === 'NORMAL' && (
-                        <Select
-                            style={{ width: 200 }}
-                            value={moduleInput}
-                            onChange={(value) => setModuleInput(value)}
-                            options={[
-                                { value: '', label: '全部功能模块' },
-                                ...scope.modules.map((item) => ({
-                                    value: item.code,
-                                    label: item.name,
-                                })),
-                            ]}
+                    <div className="orbit-search-field">
+                        <label htmlFor="menu-keywords">关键词</label>
+                        <Input
+                            id="menu-keywords"
+                            allowClear
+                            style={{ width: 280 }}
+                            placeholder="搜索名称 / 编码 / 路由"
+                            value={keywordInput}
+                            onChange={(event) => setKeywordInput(event.target.value)}
                         />
+                    </div>
+                    {scope?.scope === 'NORMAL' && (
+                        <div className="orbit-search-field">
+                            <label htmlFor="menu-module">功能模块</label>
+                            <Select
+                                id="menu-module"
+                                style={{ width: 200 }}
+                                value={moduleInput}
+                                onChange={(value) => setModuleInput(value)}
+                                options={[
+                                    { value: '', label: '全部功能模块' },
+                                    ...scope.modules.map((item) => ({
+                                        value: item.code,
+                                        label: item.name,
+                                    })),
+                                ]}
+                            />
+                        </div>
                     )}
-                    <Button htmlType="submit">查询</Button>
+                    <div className="ms-auto flex gap-2">
+                        <Button htmlType="submit">查询</Button>
+                        <Button htmlType="reset" onClick={() => {
+                            setKeywordInput('');
+                            setModuleInput('');
+                            setQuery({ keywords: '', moduleCode: '' });
+                        }}>重置</Button>
+                    </div>
                 </form>
             </div>
 

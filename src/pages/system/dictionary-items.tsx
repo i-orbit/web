@@ -327,19 +327,44 @@ export default function DictionaryItems() {
         <div className="orbit-page">
             <div className="orbit-search">
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-sm text-slate-500">字典分类</span>
-                    <Select
-                        style={{ width: 260 }}
-                        value={selectedCode}
-                        onChange={(value) => setSelectedCode(value)}
-                        options={[
-                            { value: '', label: '请选择字典分类' },
-                            ...categories.map((item) => ({
-                                value: item.code,
-                                label: `${item.name}（${item.code}）`,
-                            })),
-                        ]}
-                    />
+                    <div className="orbit-search-field">
+                        <label htmlFor="dictionary-item-category">字典分类</label>
+                        <Select
+                            id="dictionary-item-category"
+                            style={{ width: 260 }}
+                            value={selectedCode}
+                            onChange={(value) => setSelectedCode(value)}
+                            options={[
+                                { value: '', label: '请选择字典分类' },
+                                ...categories.map((item) => ({
+                                    value: item.code,
+                                    label: `${item.name}（${item.code}）`,
+                                })),
+                            ]}
+                        />
+                    </div>
+                    <div className="ms-auto flex gap-2">
+                        <Button
+                            disabled={!selectedCode}
+                            loading={loading}
+                            onClick={() => void loadCategory(selectedCode)}
+                        >
+                            查询
+                        </Button>
+                        <Button
+                            disabled={categories.length === 0 || loading}
+                            onClick={() => {
+                                const defaultCode = categories[0].code;
+                                if (selectedCode === defaultCode) {
+                                    void loadCategory(defaultCode);
+                                } else {
+                                    setSelectedCode(defaultCode);
+                                }
+                            }}
+                        >
+                            重置
+                        </Button>
+                    </div>
                 </div>
                 {category && (
                     <p className="mt-3 text-xs text-slate-500">

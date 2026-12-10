@@ -30,6 +30,7 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
 }) {
     const [page, setPage] = useState(1);
     const [keywords, setKeywords] = useState('');
+    const [revision, setRevision] = useState(0);
     const [data, setData] = useState<PageResult<T>>();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -44,14 +45,32 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
             .catch((err: unknown) => { if (!cancelled) setError(getErrorMessage(err)); })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
-    }, [load, page, keywords]);
+    }, [load, page, keywords, revision]);
 
     return (
         <div className="orbit-page">
             {searchable && (
                 <div className="orbit-search">
-                    <Input.Search allowClear placeholder="搜索姓名或用户名" className="max-w-xs"
-                        onSearch={(value) => { setPage(1); setKeywords(value.trim()); }} />
+                    <form className="flex flex-wrap items-center gap-3" onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = new FormData(event.currentTarget).get('keywords');
+                        setPage(1);
+                        setKeywords(typeof value === 'string' ? value.trim() : '');
+                        setRevision((value) => value + 1);
+                    }}>
+                        <div className="orbit-search-field">
+                            <label htmlFor="directory-keywords">关键词</label>
+                            <Input id="directory-keywords" name="keywords" allowClear className="max-w-xs" placeholder="搜索姓名或用户名" />
+                        </div>
+                        <div className="ms-auto flex gap-2">
+                            <Button htmlType="submit">查询</Button>
+                            <Button htmlType="reset" onClick={() => {
+                                setPage(1);
+                                setKeywords('');
+                                setRevision((value) => value + 1);
+                            }}>重置</Button>
+                        </div>
+                    </form>
                 </div>
             )}
             {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}

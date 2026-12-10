@@ -197,8 +197,26 @@ export default function UserGroupManagement() {
     return (
         <div className="orbit-page">
             <div className="orbit-search">
-                <Input.Search allowClear className="max-w-xs" placeholder="搜索名称或用途"
-                    onSearch={(value) => { setPage(1); setKeywords(value.trim()); }} />
+                <form className="flex flex-wrap items-center gap-3" onSubmit={(event) => {
+                    event.preventDefault();
+                    const value = new FormData(event.currentTarget).get('keywords');
+                    setPage(1);
+                    setKeywords(typeof value === 'string' ? value.trim() : '');
+                    setRevision((value) => value + 1);
+                }}>
+                    <div className="orbit-search-field">
+                        <label htmlFor="user-group-keywords">关键词</label>
+                        <Input id="user-group-keywords" name="keywords" allowClear className="max-w-xs" placeholder="搜索名称或用途" />
+                    </div>
+                    <div className="ms-auto flex gap-2">
+                        <Button htmlType="submit">查询</Button>
+                        <Button htmlType="reset" onClick={() => {
+                            setPage(1);
+                            setKeywords('');
+                            setRevision((value) => value + 1);
+                        }}>重置</Button>
+                    </div>
+                </form>
             </div>
             {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
             <div className="orbit-panel">

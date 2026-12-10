@@ -28,8 +28,8 @@ export default function ModuleManagement() {
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [keywords, setKeywords] = useState('');
-    const [status, setStatus] = useState('');
+    const [statusInput, setStatusInput] = useState('');
+    const [query, setQuery] = useState({ keywords: '', status: '' });
     const [formOpen, setFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<ModulePayload>(EMPTY_FORM);
@@ -53,17 +53,17 @@ export default function ModuleManagement() {
     }, [load]);
 
     const filtered = useMemo(() => {
-        const keyword = keywords.trim().toLowerCase();
+        const keyword = query.keywords.toLowerCase();
         return modules.filter((item) => {
             const matchesKeyword =
                 !keyword ||
                 item.code.toLowerCase().includes(keyword) ||
                 item.name.toLowerCase().includes(keyword) ||
                 (item.description || '').toLowerCase().includes(keyword);
-            const matchesStatus = status === '' || item.status === Number(status);
+            const matchesStatus = query.status === '' || item.status === Number(query.status);
             return matchesKeyword && matchesStatus;
         });
-    }, [modules, keywords, status]);
+    }, [modules, query]);
 
     function openCreate() {
         setEditingId(null);
@@ -134,25 +134,48 @@ export default function ModuleManagement() {
     return (
         <div className="orbit-page">
             <div className="orbit-search">
-                <div className="flex flex-wrap items-center gap-3">
-                    <Input
-                        allowClear
-                        style={{ width: 280 }}
-                        placeholder="搜索编码 / 名称 / 描述"
-                        value={keywords}
-                        onChange={(event) => setKeywords(event.target.value)}
-                    />
-                    <Select
-                        style={{ width: 140 }}
-                        value={status}
-                        onChange={(value) => setStatus(value)}
-                        options={[
-                            { value: '', label: '全部状态' },
-                            { value: '1', label: '启用' },
-                            { value: '0', label: '禁用' },
-                        ]}
-                    />
-                </div>
+                <form className="flex flex-wrap items-center gap-3" onSubmit={(event) => {
+                    event.preventDefault();
+                    const value = new FormData(event.currentTarget).get('keywords');
+                    setQuery({
+                        keywords: typeof value === 'string' ? value.trim() : '',
+                        status: statusInput,
+                    });
+                    void load();
+                }}>
+                    <div className="orbit-search-field">
+                        <label htmlFor="module-keywords">关键词</label>
+                        <Input
+                            id="module-keywords"
+                            allowClear
+                            style={{ width: 280 }}
+                            placeholder="搜索编码 / 名称 / 描述"
+                            name="keywords"
+                        />
+                    </div>
+                    <div className="orbit-search-field">
+                        <label htmlFor="module-status">状态</label>
+                        <Select
+                            id="module-status"
+                            style={{ width: 140 }}
+                            value={statusInput}
+                            onChange={setStatusInput}
+                            options={[
+                                { value: '', label: '全部状态' },
+                                { value: '1', label: '启用' },
+                                { value: '0', label: '禁用' },
+                            ]}
+                        />
+                    </div>
+                    <div className="ms-auto flex gap-2">
+                        <Button htmlType="submit" loading={loading}>查询</Button>
+                        <Button htmlType="reset" onClick={() => {
+                            setStatusInput('');
+                            setQuery({ keywords: '', status: '' });
+                            void load();
+                        }}>重置</Button>
+                    </div>
+                </form>
             </div>
 
             {error && (
