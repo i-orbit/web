@@ -345,6 +345,7 @@ export default function DictionaryItems() {
                     </div>
                     <div className="ms-auto flex gap-2">
                         <Button
+                            className="orbit-query-button"
                             disabled={!selectedCode}
                             loading={loading}
                             onClick={() => void loadCategory(selectedCode)}
@@ -352,6 +353,7 @@ export default function DictionaryItems() {
                             查询
                         </Button>
                         <Button
+                            className="orbit-reset-button"
                             disabled={categories.length === 0 || loading}
                             onClick={() => {
                                 const defaultCode = categories[0].code;

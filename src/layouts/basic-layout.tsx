@@ -312,7 +312,6 @@ export default function BasicLayout() {
         return items;
     }, [location.pathname, navMenus]);
 
-    const pageTitle = breadcrumbItems[breadcrumbItems.length - 1]?.title ?? resolvePageTitle(location.pathname);
 
     const userMenuItems = useMemo<MenuProps['items']>(
         () => [
@@ -552,9 +551,6 @@ export default function BasicLayout() {
 
                 <Layout.Content ref={workspaceRef} className="orbit-workspace">
                     <div className="orbit-workspace-inner">
-                        <header className="orbit-page-heading">
-                            <h1>{pageTitle}</h1>
-                        </header>
                         <Outlet />
                     </div>
                 </Layout.Content>

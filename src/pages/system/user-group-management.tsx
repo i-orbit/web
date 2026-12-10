@@ -209,8 +209,8 @@ export default function UserGroupManagement() {
                         <Input id="user-group-keywords" name="keywords" allowClear className="max-w-xs" placeholder="搜索名称或用途" />
                     </div>
                     <div className="ms-auto flex gap-2">
-                        <Button htmlType="submit">查询</Button>
-                        <Button htmlType="reset" onClick={() => {
+                        <Button className="orbit-query-button" htmlType="submit">查询</Button>
+                        <Button className="orbit-reset-button" htmlType="reset" onClick={() => {
                             setPage(1);
                             setKeywords('');
                             setRevision((value) => value + 1);

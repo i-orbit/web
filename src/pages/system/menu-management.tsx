@@ -560,8 +560,8 @@ export default function MenuManagement() {
                         </div>
                     )}
                     <div className="ms-auto flex gap-2">
-                        <Button htmlType="submit">查询</Button>
-                        <Button htmlType="reset" onClick={() => {
+                        <Button className="orbit-query-button" htmlType="submit">查询</Button>
+                        <Button className="orbit-reset-button" htmlType="reset" onClick={() => {
                             setKeywordInput('');
                             setModuleInput('');
                             setQuery({ keywords: '', moduleCode: '' });

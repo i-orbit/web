@@ -168,8 +168,8 @@ export default function ModuleManagement() {
                         />
                     </div>
                     <div className="ms-auto flex gap-2">
-                        <Button htmlType="submit" loading={loading}>查询</Button>
-                        <Button htmlType="reset" onClick={() => {
+                        <Button className="orbit-query-button" htmlType="submit" loading={loading}>查询</Button>
+                        <Button className="orbit-reset-button" htmlType="reset" onClick={() => {
                             setStatusInput('');
                             setQuery({ keywords: '', status: '' });
                             void load();
