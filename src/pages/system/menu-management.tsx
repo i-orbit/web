@@ -565,49 +565,51 @@ export default function MenuManagement() {
                 <div className="orbit-toolbar">
                     {scope?.scope === 'NORMAL' && (
                         <>
-                            <Button size="small" onClick={openRoleModal}>
+                            <Button onClick={openRoleModal}>
                                 角色菜单授权
                             </Button>
-                            <Button size="small" onClick={() => setDataPermissionsOpen(true)}>
+                            <Button onClick={() => setDataPermissionsOpen(true)}>
                                 角色数据授权
                             </Button>
                         </>
                     )}
-                    <Button type="primary" size="small" onClick={openCreate} disabled={!scope}>
+                    <Button type="primary" onClick={openCreate} disabled={!scope}>
                         新建菜单
                     </Button>
                 </div>
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th className="px-4 py-3">菜单</th>
-                            <th className="px-4 py-3">编码</th>
-                            <th className="px-4 py-3">功能模块</th>
-                            <th className="px-4 py-3">路由</th>
-                            <th className="px-4 py-3">状态</th>
-                            <th className="px-4 py-3">显示</th>
-                            <th className="px-4 py-3">排序</th>
-                            <th className="px-4 py-3 text-right">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <MenuRows
-                            nodes={tree}
-                            depth={0}
-                            moduleNames={moduleNames}
-                            onEdit={openEdit}
-                            onDelete={(node) => void handleDelete(node)}
-                            onToggleStatus={(node) => void handleToggleStatus(node)}
-                        />
-                        {!loading && tree.length === 0 && (
+                <div className="orbit-table-scroll">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
-                                <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
-                                    暂无菜单
-                                </td>
+                                <th className="px-4 py-3">菜单</th>
+                                <th className="px-4 py-3">编码</th>
+                                <th className="px-4 py-3">功能模块</th>
+                                <th className="px-4 py-3">路由</th>
+                                <th className="px-4 py-3">状态</th>
+                                <th className="px-4 py-3">显示</th>
+                                <th className="px-4 py-3">排序</th>
+                                <th className="px-4 py-3 text-right">操作</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <MenuRows
+                                nodes={tree}
+                                depth={0}
+                                moduleNames={moduleNames}
+                                onEdit={openEdit}
+                                onDelete={(node) => void handleDelete(node)}
+                                onToggleStatus={(node) => void handleToggleStatus(node)}
+                            />
+                            {!loading && tree.length === 0 && (
+                                <tr>
+                                    <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                                        暂无菜单
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}

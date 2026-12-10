@@ -196,29 +196,33 @@ export default function UserGroupManagement() {
 
     return (
         <div className="orbit-page">
-            <div className="orbit-toolbar">
-                <Button type="primary" disabled={Boolean(detailLoading)}
-                    onClick={() => { setSelected(undefined); setEditing(true); }}>新建用户组</Button>
-                <Input.Search allowClear className="ml-auto max-w-xs" placeholder="搜索名称或用途"
+            <div className="orbit-search">
+                <Input.Search allowClear className="max-w-xs" placeholder="搜索名称或用途"
                     onSearch={(value) => { setPage(1); setKeywords(value.trim()); }} />
             </div>
             {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
-            <Table rowKey="id" dataSource={groups} loading={loading} pagination={false} columns={[
-                { title: '名称', dataIndex: 'name' },
-                { title: '用途', dataIndex: 'purpose', render: (value: string) => value || '—' },
-                { title: '描述', dataIndex: 'description', ellipsis: true, render: (value: string) => value || '—' },
-                { title: '组长', dataIndex: 'leader', render: (leader: UserOption | null) => leader ? userLabel(leader) : '—' },
-                { title: '操作', render: (_, group) => (
-                    <div className="flex gap-2">
-                        <Button type="link" loading={detailLoading === group.id} disabled={Boolean(detailLoading)}
-                            onClick={() => void open(group.id)}>编辑</Button>
-                        <Button type="link" danger disabled={Boolean(detailLoading)}
-                            onClick={() => setDeleting(group)}>删除</Button>
-                    </div>
-                ) },
-            ]} />
-            <Pagination className="mt-4 justify-end" current={page} total={total} pageSize={PAGE_SIZE}
-                showSizeChanger={false} onChange={setPage} />
+            <div className="orbit-panel">
+                <div className="orbit-toolbar">
+                    <Button type="primary" disabled={Boolean(detailLoading)}
+                        onClick={() => { setSelected(undefined); setEditing(true); }}>新建用户组</Button>
+                </div>
+                <Table rowKey="id" dataSource={groups} loading={loading} pagination={false} scroll={{ x: 'max-content' }} columns={[
+                    { title: '名称', dataIndex: 'name' },
+                    { title: '用途', dataIndex: 'purpose', render: (value: string) => value || '—' },
+                    { title: '描述', dataIndex: 'description', ellipsis: true, render: (value: string) => value || '—' },
+                    { title: '组长', dataIndex: 'leader', render: (leader: UserOption | null) => leader ? userLabel(leader) : '—' },
+                    { title: '操作', render: (_, group) => (
+                        <div className="flex gap-2">
+                            <Button type="link" loading={detailLoading === group.id} disabled={Boolean(detailLoading)}
+                                onClick={() => void open(group.id)}>编辑</Button>
+                            <Button type="link" danger disabled={Boolean(detailLoading)}
+                                onClick={() => setDeleting(group)}>删除</Button>
+                        </div>
+                    ) },
+                ]} />
+                <Pagination className="orbit-pagination" current={page} total={total} pageSize={PAGE_SIZE}
+                    showSizeChanger={false} onChange={setPage} />
+            </div>
             {editing && <GroupEditor group={selected} onClose={() => setEditing(false)}
                 onSaved={() => { setEditing(false); setRevision((value) => value + 1); }} />}
             <ConfirmDialog open={Boolean(deleting)} title="删除用户组"

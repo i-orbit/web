@@ -321,13 +321,13 @@ export default function StandardMenuManagement() {
                 <div className="orbit-toolbar">
                     <div className="flex items-center gap-2">
                         <Button
-                            size="small"
+
                             disabled={syncLoading || loading}
                             onClick={() => void handleSync()}
                         >
                             {syncLoading ? '同步中...' : '同步到租户'}
                         </Button>
-                        <Button type="primary" size="small" onClick={openCreate}>
+                        <Button type="primary" onClick={openCreate}>
                             新建标准菜单
                         </Button>
                     </div>
@@ -337,35 +337,37 @@ export default function StandardMenuManagement() {
                         修改模板后需手动同步到租户
                     </p>
                 </div>
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th className="px-4 py-3">菜单</th>
-                            <th className="px-4 py-3">编码</th>
-                            <th className="px-4 py-3">路由</th>
-                            <th className="px-4 py-3">状态</th>
-                            <th className="px-4 py-3">显示</th>
-                            <th className="px-4 py-3">排序</th>
-                            <th className="px-4 py-3 text-right">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <StandardMenuRows
-                            nodes={tree}
-                            depth={0}
-                            onEdit={openEdit}
-                            onDelete={(node) => void handleDelete(node)}
-                            onToggleStatus={(node) => void handleToggleStatus(node)}
-                        />
-                        {!loading && tree.length === 0 && (
+                <div className="orbit-table-scroll">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
-                                <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
-                                    暂无标准菜单
-                                </td>
+                                <th className="px-4 py-3">菜单</th>
+                                <th className="px-4 py-3">编码</th>
+                                <th className="px-4 py-3">路由</th>
+                                <th className="px-4 py-3">状态</th>
+                                <th className="px-4 py-3">显示</th>
+                                <th className="px-4 py-3">排序</th>
+                                <th className="px-4 py-3 text-right">操作</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <StandardMenuRows
+                                nodes={tree}
+                                depth={0}
+                                onEdit={openEdit}
+                                onDelete={(node) => void handleDelete(node)}
+                                onToggleStatus={(node) => void handleToggleStatus(node)}
+                            />
+                            {!loading && tree.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                                        暂无标准菜单
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}

@@ -280,39 +280,41 @@ export default function DictionaryCategories() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" size="small" onClick={openCreate}>
+                    <Button type="primary" onClick={openCreate}>
                         新建分类
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {categories.length} 条</span>
                 </div>
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th className="px-4 py-3">分类名称</th>
-                            <th className="px-4 py-3">分类编码</th>
-                            <th className="px-4 py-3">描述</th>
-                            <th className="px-4 py-3">状态</th>
-                            <th className="px-4 py-3">排序</th>
-                            <th className="px-4 py-3">最大层级</th>
-                            <th className="px-4 py-3 text-right">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <CategoryRows
-                            nodes={tree}
-                            depth={0}
-                            onEdit={openEdit}
-                            onDelete={(item) => void handleDelete(item)}
-                        />
-                        {!loading && categories.length === 0 && (
+                <div className="orbit-table-scroll">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
-                                <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
-                                    暂无数据字典分类
-                                </td>
+                                <th className="px-4 py-3">分类名称</th>
+                                <th className="px-4 py-3">分类编码</th>
+                                <th className="px-4 py-3">描述</th>
+                                <th className="px-4 py-3">状态</th>
+                                <th className="px-4 py-3">排序</th>
+                                <th className="px-4 py-3">最大层级</th>
+                                <th className="px-4 py-3 text-right">操作</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <CategoryRows
+                                nodes={tree}
+                                depth={0}
+                                onEdit={openEdit}
+                                onDelete={(item) => void handleDelete(item)}
+                            />
+                            {!loading && categories.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                                        暂无数据字典分类
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}

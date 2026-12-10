@@ -36,7 +36,7 @@ export default function Dashboard() {
     ];
 
     return (
-        <div className="orbit-page space-y-4">
+        <div className="orbit-page orbit-dashboard">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Text type="secondary">欢迎使用 Orbit 智慧运营管理平台。</Text>
                 <Text type="secondary" style={{ fontSize: 12 }}>
@@ -52,12 +52,8 @@ export default function Dashboard() {
             <Row gutter={[16, 16]}>
                 {stats.map((stat) => (
                     <Col key={stat.label} xs={24} sm={12} xl={6}>
-                        <Card styles={{ body: { padding: 20 } }}>
-                            <Statistic
-                                title={stat.label}
-                                value={stat.value}
-                                valueStyle={{ fontSize: 22, fontWeight: 600, color: '#0f172a' }}
-                            />
+                        <Card className="orbit-panel orbit-dashboard-card">
+                            <Statistic title={stat.label} value={stat.value} />
                             <Text type="secondary" style={{ fontSize: 12 }}>
                                 {stat.hint}
                             </Text>
@@ -69,6 +65,7 @@ export default function Dashboard() {
             <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                     <Card
+                        className="orbit-panel orbit-dashboard-card"
                         title={
                             <span className="inline-flex items-center gap-2">
                                 {isAdmin ? '后台管理系统' : '业务系统'}
@@ -98,7 +95,7 @@ export default function Dashboard() {
                     </Card>
                 </Col>
                 <Col xs={24} lg={8}>
-                    <Card title="使用提示">
+                    <Card className="orbit-panel orbit-dashboard-card" title="使用提示">
                         <ul className="space-y-2 text-sm text-slate-500">
                             <li>通过左侧菜单进入各业务模块。</li>
                             <li>右上角可管理个人信息与登录密码。</li>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     BankOutlined,
@@ -129,7 +129,10 @@ function toMenuItems(nodes: MenuNode[]): NonNullable<MenuProps['items']> {
 }
 
 export default function BasicLayout() {
-    const [collapsed, setCollapsed] = useState(readSidebarCollapsed);
+    const [desktopCollapsed, setDesktopCollapsed] = useState(readSidebarCollapsed);
+    const [compact, setCompact] = useState(false);
+    const [mobileExpanded, setMobileExpanded] = useState(false);
+    const collapsed = compact ? !mobileExpanded : desktopCollapsed;
     const [user, setUser] = useState<AuthenticatedUser | null>(null);
     const [openKeys, setOpenKeys] = useState<string[]>([]);
     const [organizations, setOrganizations] = useState<EntityReference[]>([]);
@@ -137,6 +140,14 @@ export default function BasicLayout() {
     const [tenant, setTenant] = useState<Tenant | null>(null);
     const location = useLocation();
     const navigate = useNavigate();
+    const workspaceRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (workspaceRef.current) {
+            workspaceRef.current.scrollTop = 0;
+            workspaceRef.current.scrollLeft = 0;
+        }
+    }, [location.pathname]);
 
     const menus = useMenuStore((state) => state.menus);
     const scope = useMenuStore((state) => state.scope);
@@ -163,7 +174,6 @@ export default function BasicLayout() {
 
     const isAdmin = scope?.scope === 'ADMIN';
     const navMenus = useMemo(() => flattenAdminRoots(menus), [menus]);
-    const pageTitle = resolvePageTitle(location.pathname);
 
     useEffect(() => {
         if (!user?.id) {
@@ -264,7 +274,7 @@ export default function BasicLayout() {
             { title: <Link to="/">工作台</Link> },
         ];
         if (pathname === '/' || pathname === '') {
-            return items;
+            return [];
         }
         if (pathname.startsWith('/system/modules/') && pathname.endsWith('/standard-menus')) {
             items.push({ title: <Link to="/system/modules">功能模块管理</Link> });
@@ -298,9 +308,11 @@ export default function BasicLayout() {
             });
             return items;
         }
-        items.push({ title: pageTitle });
+        items.push({ title: resolvePageTitle(pathname) });
         return items;
-    }, [location.pathname, navMenus, pageTitle]);
+    }, [location.pathname, navMenus]);
+
+    const pageTitle = breadcrumbItems[breadcrumbItems.length - 1]?.title ?? resolvePageTitle(location.pathname);
 
     const userMenuItems = useMemo<MenuProps['items']>(
         () => [
@@ -331,13 +343,18 @@ export default function BasicLayout() {
         ? organizationId
         : organizationOptions[0]?.value;
 
+    /** Toggle navigation for the current viewport without affecting the other viewport's preference. */
     function toggleCollapsed() {
-        setCollapsed((current) => {
+        if (compact) {
+            setMobileExpanded((current) => !current);
+            return;
+        }
+        setDesktopCollapsed((current) => {
             const next = !current;
             try {
                 localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
             } catch {
-                // localStorage 不可用时仅保留当前会话状态
+                // Keep the preference for this session when storage is unavailable.
             }
             return next;
         });
@@ -348,7 +365,7 @@ export default function BasicLayout() {
         try {
             localStorage.setItem(ORGANIZATION_VIEW_KEY, value);
         } catch {
-            // localStorage 不可用时仅保留当前会话状态
+            // Keep the preference for this session when storage is unavailable.
         }
     }
 
@@ -363,9 +380,22 @@ export default function BasicLayout() {
     const userInitial = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
     return (
-        <Layout className="h-dvh overflow-hidden">
+        <Layout
+            className={`orbit-shell h-dvh overflow-hidden${compact && mobileExpanded ? ' orbit-shell-nav-open' : ''}`}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && compact && mobileExpanded && !event.defaultPrevented) {
+                    setMobileExpanded(false);
+                }
+            }}
+        >
             <Layout.Sider
                 theme="dark"
+                className="orbit-sidebar"
+                breakpoint="lg"
+                onBreakpoint={(broken) => {
+                    setCompact(broken);
+                    setMobileExpanded(false);
+                }}
                 width={240}
                 collapsedWidth={64}
                 collapsed={collapsed}
@@ -373,7 +403,7 @@ export default function BasicLayout() {
                 style={{ background: '#0f172a' }}
             >
                 <div className="flex h-full flex-col bg-slate-900">
-                    <div className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 px-3">
+                    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-800 px-3">
                         {collapsed ? (
                             <Button
                                 type="text"
@@ -436,6 +466,7 @@ export default function BasicLayout() {
                             openKeys={collapsed ? undefined : openKeys}
                             inlineIndent={14}
                             onOpenChange={(keys) => setOpenKeys(keys)}
+                            onClick={() => setMobileExpanded(false)}
                             style={{
                                 background: 'transparent',
                                 borderInlineEnd: 'none',
@@ -451,6 +482,15 @@ export default function BasicLayout() {
                     )}
                 </div>
             </Layout.Sider>
+
+            {compact && mobileExpanded && (
+                <button
+                    type="button"
+                    className="orbit-sidebar-scrim"
+                    aria-label="关闭导航"
+                    onClick={() => setMobileExpanded(false)}
+                />
+            )}
 
             <Layout className="min-w-0">
                 <Layout.Header className="orbit-header">
@@ -506,12 +546,16 @@ export default function BasicLayout() {
                     </div>
                 </Layout.Header>
 
-                <div className="flex min-h-8 shrink-0 items-center border-b border-slate-200 bg-white px-4 py-1">
-                    <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
-                </div>
-
-                <Layout.Content className="min-h-0 min-w-0 overflow-auto bg-slate-50 p-3 sm:p-4">
-                    <Outlet />
+                <Layout.Content ref={workspaceRef} className="orbit-workspace">
+                    <div className="orbit-workspace-inner">
+                        <header className="orbit-page-heading">
+                            {breadcrumbItems.length > 0 && (
+                                <Breadcrumb className="orbit-breadcrumb" items={breadcrumbItems} />
+                            )}
+                            <h1>{pageTitle}</h1>
+                        </header>
+                        <Outlet />
+                    </div>
                 </Layout.Content>
             </Layout>
         </Layout>

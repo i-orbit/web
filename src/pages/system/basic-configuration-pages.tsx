@@ -48,15 +48,20 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
 
     return (
         <div className="orbit-page">
-            {(actions || searchable) && <div className="orbit-toolbar">
-                {actions}
-                {searchable && <Input.Search allowClear placeholder="搜索姓名或用户名" className="max-w-xs"
-                    onSearch={(value) => { setPage(1); setKeywords(value.trim()); }} />}
-            </div>}
+            {searchable && (
+                <div className="orbit-search">
+                    <Input.Search allowClear placeholder="搜索姓名或用户名" className="max-w-xs"
+                        onSearch={(value) => { setPage(1); setKeywords(value.trim()); }} />
+                </div>
+            )}
             {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
-            <Table rowKey="id" columns={columns} dataSource={data?.elements ?? []} loading={loading}
-                pagination={{ current: page, pageSize, total: data?.total ?? 0, onChange: setPage,
-                    showSizeChanger: false }} />
+            <div className="orbit-panel">
+                {actions && <div className="orbit-toolbar">{actions}</div>}
+                <Table rowKey="id" columns={columns} dataSource={data?.elements ?? []} loading={loading}
+                    scroll={{ x: 'max-content' }}
+                    pagination={{ current: page, pageSize, total: data?.total ?? 0, onChange: setPage,
+                        showSizeChanger: false }} />
+            </div>
         </div>
     );
 }

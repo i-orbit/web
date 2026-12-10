@@ -129,13 +129,14 @@ export default function Account() {
     const initials = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
     return (
-        <div className="orbit-page mx-auto max-w-4xl">
+        <div className="orbit-page">
             <div className="orbit-panel">
-                <div className="flex border-b border-[#eaeaea] px-2">
+                <div className="orbit-toolbar orbit-account-tabs">
                     {TABS.map((tab) => (
                         <button
                             key={tab.key}
                             type="button"
+                            aria-current={activeTab === tab.key ? 'true' : undefined}
                             onClick={() => switchTab(tab.key)}
                             className={`cursor-pointer border-b-2 px-4 py-2.5 text-[13px] transition-colors ${
                                 activeTab === tab.key

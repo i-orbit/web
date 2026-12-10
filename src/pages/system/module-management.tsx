@@ -163,82 +163,84 @@ export default function ModuleManagement() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" size="small" onClick={openCreate}>
+                    <Button type="primary" onClick={openCreate}>
                         新建模块
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {filtered.length} 条</span>
                 </div>
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th className="px-4 py-3">模块编码</th>
-                            <th className="px-4 py-3">模块名称</th>
-                            <th className="px-4 py-3">描述</th>
-                            <th className="px-4 py-3">类型</th>
-                            <th className="px-4 py-3">状态</th>
-                            <th className="px-4 py-3">排序</th>
-                            <th className="px-4 py-3">创建时间</th>
-                            <th className="px-4 py-3 text-right">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {filtered.map((item) => (
-                            <tr key={item.id} className="border-t border-gray-100 hover:bg-gray-50">
-                                <td className="px-4 py-3 font-mono text-xs text-gray-700">
-                                    {item.code}
-                                </td>
-                                <td className="px-4 py-3 font-medium text-gray-900">{item.name}</td>
-                                <td className="max-w-xs truncate px-4 py-3 text-gray-500">
-                                    {item.description || '—'}
-                                </td>
-                                <td className="px-4 py-3 text-gray-500">
-                                    {item.systemBasic === 1 ? '系统基础功能' : '普通功能'}
-                                </td>
-                                <td className="px-4 py-3">
-                                    <StatusBadge status={item.status} />
-                                </td>
-                                <td className="px-4 py-3 text-gray-500">{item.showOrder}</td>
-                                <td className="px-4 py-3 text-gray-500">
-                                    {formatDateTime(item.createdAt)}
-                                </td>
-                                <td className="px-4 py-3 text-right">
-                                    <button
-                                        type="button"
-                                        className={buttonLinkClassName}
-                                        onClick={() =>
-                                            navigate(
-                                                `/system/modules/${encodeURIComponent(item.code)}/standard-menus`,
-                                            )
-                                        }
-                                    >
-                                        标准菜单
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`${buttonLinkClassName} ml-4`}
-                                        onClick={() => openEdit(item)}
-                                    >
-                                        编辑
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className={`${buttonLinkClassName} ml-4 text-red-600 hover:text-red-500`}
-                                        onClick={() => void handleDelete(item)}
-                                    >
-                                        删除
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                        {!loading && filtered.length === 0 && (
+                <div className="orbit-table-scroll">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
-                                <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
-                                    暂无功能模块
-                                </td>
+                                <th className="px-4 py-3">模块编码</th>
+                                <th className="px-4 py-3">模块名称</th>
+                                <th className="px-4 py-3">描述</th>
+                                <th className="px-4 py-3">类型</th>
+                                <th className="px-4 py-3">状态</th>
+                                <th className="px-4 py-3">排序</th>
+                                <th className="px-4 py-3">创建时间</th>
+                                <th className="px-4 py-3 text-right">操作</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {filtered.map((item) => (
+                                <tr key={item.id} className="border-t border-gray-100 hover:bg-gray-50">
+                                    <td className="px-4 py-3 font-mono text-xs text-gray-700">
+                                        {item.code}
+                                    </td>
+                                    <td className="px-4 py-3 font-medium text-gray-900">{item.name}</td>
+                                    <td className="max-w-xs truncate px-4 py-3 text-gray-500">
+                                        {item.description || '—'}
+                                    </td>
+                                    <td className="px-4 py-3 text-gray-500">
+                                        {item.systemBasic === 1 ? '系统基础功能' : '普通功能'}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <StatusBadge status={item.status} />
+                                    </td>
+                                    <td className="px-4 py-3 text-gray-500">{item.showOrder}</td>
+                                    <td className="px-4 py-3 text-gray-500">
+                                        {formatDateTime(item.createdAt)}
+                                    </td>
+                                    <td className="px-4 py-3 text-right">
+                                        <button
+                                            type="button"
+                                            className={buttonLinkClassName}
+                                            onClick={() =>
+                                                navigate(
+                                                    `/system/modules/${encodeURIComponent(item.code)}/standard-menus`,
+                                                )
+                                            }
+                                        >
+                                            标准菜单
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`${buttonLinkClassName} ml-4`}
+                                            onClick={() => openEdit(item)}
+                                        >
+                                            编辑
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`${buttonLinkClassName} ml-4 text-red-600 hover:text-red-500`}
+                                            onClick={() => void handleDelete(item)}
+                                        >
+                                            删除
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            {!loading && filtered.length === 0 && (
+                                <tr>
+                                    <td colSpan={8} className="px-4 py-10 text-center text-gray-400">
+                                        暂无功能模块
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}

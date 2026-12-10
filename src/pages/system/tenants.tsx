@@ -265,12 +265,12 @@ export default function Tenants() {
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
-                    <Button type="primary" size="small" onClick={openCreate}>
+                    <Button type="primary" onClick={openCreate}>
                         新建租户
                     </Button>
                     <span className="ml-auto text-xs text-[#999]">共 {page.total} 条</span>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="orbit-table-scroll">
                     <table className="w-full text-left text-sm">
                         <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
@@ -371,10 +371,8 @@ export default function Tenants() {
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}
-            </div>
-
-            <div className="mt-3 flex justify-end">
                 <Pagination
+                    className="orbit-pagination"
                     current={page.pageNumber}
                     pageSize={page.pageSize}
                     total={page.total}

@@ -359,42 +359,44 @@ export default function DictionaryItems() {
                 <div className="orbit-toolbar">
                     <Button
                         type="primary"
-                        size="small"
+
                         onClick={openCreate}
                         disabled={!selectedCode}
                     >
                         新建字典项
                     </Button>
                 </div>
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th className="px-4 py-3">字典项名称</th>
-                            <th className="px-4 py-3">编码</th>
-                            <th className="px-4 py-3">描述</th>
-                            <th className="px-4 py-3">所属租户</th>
-                            <th className="px-4 py-3">状态</th>
-                            <th className="px-4 py-3">排序</th>
-                            <th className="px-4 py-3 text-right">操作</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <ItemRows
-                            nodes={items}
-                            depth={0}
-                            tenantNames={tenantNames}
-                            onEdit={openEdit}
-                            onDelete={(item) => void handleDelete(item)}
-                        />
-                        {!loading && items.length === 0 && (
+                <div className="orbit-table-scroll">
+                    <table className="w-full text-left text-sm">
+                        <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                             <tr>
-                                <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
-                                    {selectedCode ? '暂无字典项' : '请选择数据字典分类'}
-                                </td>
+                                <th className="px-4 py-3">字典项名称</th>
+                                <th className="px-4 py-3">编码</th>
+                                <th className="px-4 py-3">描述</th>
+                                <th className="px-4 py-3">所属租户</th>
+                                <th className="px-4 py-3">状态</th>
+                                <th className="px-4 py-3">排序</th>
+                                <th className="px-4 py-3 text-right">操作</th>
                             </tr>
-                        )}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <ItemRows
+                                nodes={items}
+                                depth={0}
+                                tenantNames={tenantNames}
+                                onEdit={openEdit}
+                                onDelete={(item) => void handleDelete(item)}
+                            />
+                            {!loading && items.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                                        {selectedCode ? '暂无字典项' : '请选择数据字典分类'}
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
                 {loading && (
                     <div className="px-4 py-6 text-center text-sm text-gray-400">加载中...</div>
                 )}
