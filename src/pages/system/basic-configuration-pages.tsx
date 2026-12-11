@@ -1,3 +1,4 @@
+import { organizationApi, type OrganizationNode } from '@/services/organization';
 import { isSharedTenantAdministrator } from '@/types/role';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Descriptions, Form, Input, InputNumber, Select, Table, Tag, Tree } from 'antd';
@@ -364,6 +365,18 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
     const [form] = Form.useForm<SaveRole>();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [organizations, setOrganizations] = useState<OrganizationNode[]>();
+    const [organizationError, setOrganizationError] = useState('');
+
+    useEffect(() => {
+        let cancelled = false;
+        void organizationApi.tree().then(({ nodes }) => {
+            if (!cancelled) setOrganizations(nodes.filter(({ manageable }) => manageable));
+        }).catch((err: unknown) => {
+            if (!cancelled) setOrganizationError(getErrorMessage(err));
+        });
+        return () => { cancelled = true; };
+    }, []);
 
     /** Persists the supplied role fields and reports errors in the editor. */
     async function save(values: SaveRole) {
@@ -371,7 +384,8 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
         setSaving(true);
         setError('');
         try {
-            await roleApi.save({ ...values, description: values.description ?? '' }, role?.id);
+            await roleApi.save({ ...values, description: values.description ?? '',
+                organizationId: organizations ? values.organizationId ?? '' : undefined }, role?.id);
             onSaved();
         } catch (err) {
             setError(getErrorMessage(err));
@@ -396,6 +410,13 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
                 <Form.Item name="code" label="角色编码"
                     rules={[{ required: true, pattern: /^[A-Za-z0-9_-]+$/, message: '请输入字母、数字、下划线或连字符' }]}>
                     <Input maxLength={64} />
+                </Form.Item>
+                <Form.Item name="organizationId" label="所属组织" extra={organizationError}>
+                    <Select allowClear showSearch optionFilterProp="label" placeholder="请选择所属组织"
+                        loading={!organizations && !organizationError} disabled={!organizations || saving}
+                        options={organizations?.map(({ id, name }) => ({ value: id, label: name }))
+                            ?? (role?.organizationId ? [{ value: role.organizationId,
+                                label: role.organizationName ?? role.organizationId }] : [])} />
                 </Form.Item>
                 <Form.Item name="description" label="描述">
                     <Input.TextArea maxLength={256} />
@@ -445,6 +466,7 @@ export function RoleManagement() {
             columns={[
                 { title: '角色名称', dataIndex: 'name' },
                 { title: '角色编码', dataIndex: 'code' },
+                { title: '所属组织', render: (_, role) => role.organizationName || '—' },
                 { title: '描述', dataIndex: 'description' },
                 { title: '排序', dataIndex: 'showOrder' },
                 { title: '状态', render: (_, role) => role.status === 'ENABLED' ? <Tag color="green">启用</Tag> : <Tag>禁用</Tag> },

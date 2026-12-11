@@ -182,7 +182,7 @@ body {
 }
 
 .orbit-workspace-inner > .orbit-organization-page {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 340px);
+    grid-template-columns: clamp(280px, 30%, 380px) minmax(0, 1fr);
     align-content: stretch;
 }
 
@@ -190,10 +190,6 @@ body {
     .orbit-workspace-inner > .orbit-organization-page {
         grid-template-columns: minmax(0, 1fr);
         align-content: start;
-    }
-
-    .orbit-organization-page > [aria-label='组织树'] {
-        grid-row: 1;
     }
 }
 
@@ -306,7 +302,7 @@ body {
 
 .orbit-sidebar-logo {
     display: block;
-    width: 152px;
+    width: 140px;
     min-width: 0;
     height: auto;
 }

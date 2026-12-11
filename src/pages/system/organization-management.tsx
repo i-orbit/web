@@ -241,6 +241,32 @@ export default function OrganizationManagement() {
 
     return (
         <div className="orbit-page orbit-organization-page">
+            <section className="orbit-panel min-w-0" aria-label="组织树">
+                <div className="orbit-toolbar">
+                    <h2 className="font-semibold text-slate-800">组织树</h2>
+                </div>
+                {treeError ? (
+                    <div className="p-4">
+                        <p role="alert" className="mb-2 text-sm text-red-600">{treeError}</p>
+                        <Button size="small" onClick={() => setRevision((value) => value + 1)}>重试</Button>
+                    </div>
+                ) : <Spin spinning={loadingTree}>
+                    <div className="min-h-24 overflow-x-auto px-3 pb-4">
+                        {treeData.length > 0 ? (
+                            <Tree key={revision} treeData={treeData} showLine blockNode defaultExpandAll
+                                selectable={!editor && !removing}
+                                selectedKeys={selectedId ? [selectedId] : []}
+                                onSelect={([key]) => {
+                                    const id = String(key);
+                                    if (tree?.nodes.some((node) => node.id === id && node.manageable)) {
+                                        setActionError('');
+                                        setSelectedId(id);
+                                    }
+                                }} />
+                        ) : !loadingTree && <Empty description="暂无可管理组织" />}
+                    </div>
+                </Spin>}
+            </section>
             <section className="orbit-panel min-w-0" aria-label="组织详情">
                 <div className="orbit-toolbar justify-between">
                     <div className="flex min-w-0 items-center gap-2">
@@ -272,32 +298,6 @@ export default function OrganizationManagement() {
                     : organization ? <OrganizationProfile organization={organization} parentName={parentName} />
                     : !detailError && <Empty className="py-4" description="暂无可查看的组织" />}
                 </>}
-            </section>
-            <section className="orbit-panel min-w-0" aria-label="组织树">
-                <div className="orbit-toolbar">
-                    <h2 className="font-semibold text-slate-800">组织树</h2>
-                </div>
-                {treeError ? (
-                    <div className="p-4">
-                        <p role="alert" className="mb-2 text-sm text-red-600">{treeError}</p>
-                        <Button size="small" onClick={() => setRevision((value) => value + 1)}>重试</Button>
-                    </div>
-                ) : <Spin spinning={loadingTree}>
-                    <div className="min-h-24 overflow-x-auto px-3 pb-4">
-                        {treeData.length > 0 ? (
-                            <Tree key={revision} treeData={treeData} showLine blockNode defaultExpandAll
-                                selectable={!editor && !removing}
-                                selectedKeys={selectedId ? [selectedId] : []}
-                                onSelect={([key]) => {
-                                    const id = String(key);
-                                    if (tree?.nodes.some((node) => node.id === id && node.manageable)) {
-                                        setActionError('');
-                                        setSelectedId(id);
-                                    }
-                                }} />
-                        ) : !loadingTree && <Empty description="暂无可管理组织" />}
-                    </div>
-                </Spin>}
             </section>
             {dialog}
         </div>

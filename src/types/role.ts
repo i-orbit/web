@@ -1,6 +1,8 @@
 export interface Role {
     id: string;
     tenantId: string | null;
+    organizationId?: string | null;
+    organizationName?: string | null;
     code: string;
     name: string;
     description: string | null;
@@ -29,6 +31,7 @@ export interface RoleDataPermissionOptions {
 }
 
 export interface SaveRole {
+    organizationId?: string | null;
     code: string;
     name: string;
     description?: string;
