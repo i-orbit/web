@@ -13,7 +13,6 @@ import {
 import {
     Avatar,
     Breadcrumb,
-    Button,
     Dropdown,
     Layout,
     Menu,
@@ -389,6 +388,7 @@ export default function BasicLayout() {
         >
             <Layout.Sider
                 theme="dark"
+                id="orbit-sidebar"
                 className="orbit-sidebar"
                 breakpoint="lg"
                 onBreakpoint={(broken) => {
@@ -402,24 +402,10 @@ export default function BasicLayout() {
                 style={{ background: '#0f172a' }}
             >
                 <div className="flex h-full flex-col bg-slate-900">
-                    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-800 px-3">
-                        {collapsed ? (
-                            <Button
-                                type="text"
-                                size="small"
-                                icon={<MenuUnfoldOutlined />}
-                                onClick={toggleCollapsed}
-                                title="展开侧边栏"
-                                className="orbit-sidebar-toggle mx-auto"
-                                aria-label="展开侧边栏"
-                                aria-expanded={false}
-                            />
-                        ) : (
+                    <div className="orbit-sidebar-brand">
+                        {!collapsed && (
                             <>
-                                <OrbitWordmark
-                                    theme="dark"
-                                    className={isAdmin ? 'h-8 w-auto' : 'h-6 w-auto'}
-                                />
+                                <OrbitWordmark theme="dark" className="orbit-sidebar-logo" />
                                 {isAdmin ? (
                                     <Tag color="gold" style={{ marginInlineEnd: 0 }}>
                                         后台
@@ -434,23 +420,12 @@ export default function BasicLayout() {
                                                 maxWidth: 72,
                                                 overflow: 'hidden',
                                                 textOverflow: 'ellipsis',
-                                                verticalAlign: 'middle',
                                             }}
                                         >
                                             {tenant.shortName || tenant.name}
                                         </Tag>
                                     )
                                 )}
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    icon={<MenuFoldOutlined />}
-                                    onClick={toggleCollapsed}
-                                    title="收起侧边栏"
-                                    className="orbit-sidebar-toggle ml-auto"
-                                    aria-label="收起侧边栏"
-                                    aria-expanded={true}
-                                />
                             </>
                         )}
                     </div>
@@ -494,13 +469,17 @@ export default function BasicLayout() {
             <Layout className="min-w-0">
                 <Layout.Header className="orbit-header">
                     <div className="flex min-w-0 items-center gap-2">
-                        <Link
-                            to="/"
-                            aria-current={location.pathname === '/' ? 'page' : undefined}
-                            className="orbit-header-control shrink-0 px-3"
+                        <button
+                            type="button"
+                            className="orbit-header-control shrink-0 justify-center px-3"
+                            onClick={toggleCollapsed}
+                            aria-controls="orbit-sidebar"
+                            aria-expanded={!collapsed}
+                            aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
+                            title={collapsed ? '展开侧边栏' : '收起侧边栏'}
                         >
-                            工作台
-                        </Link>
+                            {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                        </button>
                         <Select
                             aria-label="组织视角"
                             className="orbit-header-organization"

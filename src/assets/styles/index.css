@@ -44,6 +44,7 @@ body {
     --orbit-muted: #475569;
     --orbit-radius: 8px;
     --orbit-space: clamp(12px, 2vw, 24px);
+    --orbit-header-height: 56px;
     position: relative;
 }
 
@@ -176,8 +177,13 @@ body {
     margin-inline: 15px;
 }
 
+.orbit-panel:not(:has(> .orbit-toolbar)) > :is(.orbit-table-scroll, .ant-table-wrapper) {
+    margin-block: 15px;
+}
+
 .orbit-dashboard {
     gap: 16px;
+    margin: 12px;
 }
 
 .orbit-dashboard-welcome {
@@ -272,10 +278,27 @@ body {
 }
 
 /* Application header and responsive navigation */
+.orbit-sidebar-brand {
+    display: flex;
+    flex: 0 0 var(--orbit-header-height);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-inline: 12px;
+    border-bottom: 1px solid #1e293b;
+}
+
+.orbit-sidebar-logo {
+    display: block;
+    width: 152px;
+    min-width: 0;
+    height: auto;
+}
+
 .orbit-shell-nav-open .orbit-sidebar.ant-layout-sider {
     position: absolute;
     z-index: 20;
-    inset: 0 auto 0 0;
+    inset: var(--orbit-header-height) auto 0 0;
 }
 
 .orbit-shell-nav-open > .ant-layout {
@@ -285,7 +308,7 @@ body {
 .orbit-sidebar-scrim {
     position: absolute;
     z-index: 19;
-    inset: 0;
+    inset: var(--orbit-header-height) 0 0;
     background: rgb(15 23 42 / 45%);
     cursor: pointer;
 }
@@ -296,7 +319,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    height: 56px;
+    height: var(--orbit-header-height);
     padding-inline: var(--orbit-space);
     border-bottom: 1px solid #e2e8f0;
     background: #fff;
@@ -321,15 +344,7 @@ body {
     color: #1e293b;
 }
 
-.orbit-header-control[aria-current='page'] {
-    border-color: var(--color-primary-100);
-    background: var(--color-primary-50);
-    color: var(--color-primary-700);
-    font-weight: 600;
-}
-
 .orbit-header-control:focus-visible,
-.orbit-sidebar-toggle.ant-btn:focus-visible,
 .orbit-page button:focus-visible {
     outline: 2px solid var(--color-primary-500);
     outline-offset: 2px;
@@ -340,16 +355,6 @@ body {
     min-width: 0;
     height: 34px;
     font-size: 13px;
-}
-
-.orbit-sidebar-toggle.ant-btn {
-    flex-shrink: 0;
-    color: #cbd5e1;
-}
-
-.orbit-sidebar-toggle.ant-btn:not(:disabled):hover {
-    background: #334155;
-    color: #fff;
 }
 
 /* Dialog layout */
