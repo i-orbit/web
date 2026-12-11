@@ -17,13 +17,17 @@ function selectOptions(items: RoleDataPermissionOptions['areas'], selected: stri
     ];
 }
 
-export default function RoleDataPermissionModal({ onClose }: { onClose: () => void }) {
+/** Renders data authorization for a selected role or the supplied initial role. */
+export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
+    onClose: () => void;
+    initialRoleId?: string;
+}) {
     const [roles, setRoles] = useState<Role[]>([]);
     const [rolesLoading, setRolesLoading] = useState(true);
-    const [roleId, setRoleId] = useState<string>();
+    const [roleId, setRoleId] = useState(initialRoleId);
     const [options, setOptions] = useState<RoleDataPermissionOptions>();
     const [permissions, setPermissions] = useState<RoleDataPermissions>();
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(Boolean(initialRoleId));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');

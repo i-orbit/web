@@ -22,3 +22,25 @@ export interface AuthenticatedUser {
     organizationIds: string[];
     areaIds: string[];
 }
+
+export interface ManagedUser extends UserProfile {
+    managed?: boolean;
+    id: string;
+    username: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    status: number | null;
+    roles?: EntityReference[];
+}
+
+export interface SaveUser {
+    id?: string;
+    username: string;
+    name: string;
+    email?: string;
+    phone?: string;
+    status?: number;
+    roleIds?: string[];
+    encryptedPassword?: string;
+}

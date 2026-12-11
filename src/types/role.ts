@@ -27,3 +27,11 @@ export interface RoleDataPermissionOptions {
     organizations: DataPermissionOption[];
     areas: DataPermissionOption[];
 }
+
+export interface SaveRole {
+    code: string;
+    name: string;
+    description?: string;
+    status: number;
+    showOrder: number;
+}
