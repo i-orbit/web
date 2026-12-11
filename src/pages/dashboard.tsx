@@ -37,9 +37,9 @@ export default function Dashboard() {
 
     return (
         <div className="orbit-page orbit-dashboard">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="orbit-panel orbit-dashboard-welcome">
                 <Text type="secondary">欢迎使用 Orbit 智慧运营管理平台。</Text>
-                <Text type="secondary" style={{ fontSize: 12 }}>
+                <Text type="secondary" className="orbit-dashboard-date">
                     {new Date().toLocaleDateString('zh-CN', {
                         year: 'numeric',
                         month: 'long',

@@ -153,12 +153,12 @@ body {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
-    border-bottom: 1px solid var(--orbit-border);
 }
 
 .orbit-account-tabs {
     gap: 4px;
     padding-block: 0;
+    border-bottom: 1px solid var(--orbit-border);
 }
 
 .orbit-pagination.ant-pagination,
@@ -178,6 +178,19 @@ body {
 
 .orbit-dashboard {
     gap: 16px;
+}
+
+.orbit-dashboard-welcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 16px;
+}
+
+.orbit-dashboard-date {
+    font-size: 12px;
 }
 
 .orbit-dashboard-card.ant-card {
