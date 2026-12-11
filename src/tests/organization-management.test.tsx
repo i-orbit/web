@@ -36,7 +36,10 @@ describe('OrganizationManagement', () => {
         expect(organizationApi.get).toHaveBeenCalledWith('child');
         expect(screen.getByText('联系人甲')).toBeInTheDocument();
         expect(screen.getByText('负责人乙')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /^编\s*辑$/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /^编\s*辑$/ }));
+        const detail = screen.getByRole('region', { name: '组织详情' });
+        expect(within(detail).getByLabelText('组织名称')).toHaveValue('生产部');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: '新建根组织' })).not.toBeInTheDocument();
     });
 });

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApartmentOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Empty, Form, Image, Input, InputNumber, Select, Spin, Tag, Tree } from 'antd';
 import type { TreeDataNode } from 'antd';
-import Modal from '@/components/modal';
 import { useConfirmDialog } from '@/components/confirm-dialog';
 import {
     organizationApi,
@@ -84,13 +83,8 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
     }
 
     return (
-        <Modal open title={organization ? '编辑组织' : parent ? '新建下级组织' : '新建根组织'}
-            description={parent ? `上级组织：${parent.name}` : undefined}
-            onClose={() => !saving && onClose()}
-            footer={<>
-                <Button disabled={saving} onClick={onClose}>取消</Button>
-                <Button type="primary" loading={saving} onClick={() => form.submit()}>保存</Button>
-            </>}>
+        <div className="p-4">
+            {parent && <p className="mb-4 text-slate-500">上级组织：{parent.name}</p>}
             <Form form={form} layout="vertical" disabled={saving}
                 initialValues={organization ? { ...organization, type: organization.type ?? 99,
                     status: organization.status ?? 1, showOrder: organization.showOrder ?? 0 }
@@ -131,9 +125,13 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
                 <Form.Item name="description" label="简介">
                     <Input.TextArea rows={4} maxLength={512} />
                 </Form.Item>
+                {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+                <div className="flex justify-end gap-2">
+                    <Button disabled={saving} onClick={onClose}>取消</Button>
+                    <Button type="primary" htmlType="submit" loading={saving}>保存</Button>
+                </div>
             </Form>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        </Modal>
+        </div>
     );
 }
 
@@ -221,6 +219,9 @@ export default function OrganizationManagement() {
     const selection = tree?.nodes.find((node) => node.id === selectedId && node.manageable);
     const organization = selection && detail?.id === selection.id ? detail : undefined;
     const parentName = tree?.nodes.find((node) => node.id === organization?.parentId)?.name;
+    const detailTitle = editor
+        ? editor.organization ? '编辑组织' : editor.parent ? '新建下级组织' : '新建根组织'
+        : organization?.name ?? '组织详情';
 
     /** Confirms removal of the supplied organization and reloads the tree when it succeeds. */
     async function remove(target: OrganizationDetails) {
@@ -243,29 +244,38 @@ export default function OrganizationManagement() {
             <section className="orbit-panel min-w-0" aria-label="组织详情">
                 <div className="orbit-toolbar justify-between">
                     <div className="flex min-w-0 items-center gap-2">
-                        <h2 className="break-words font-semibold text-slate-800">{organization?.name ?? '组织详情'}</h2>
-                        {organization?.status === 0 && <Tag>已禁用</Tag>}
+                        <h2 className="break-words font-semibold text-slate-800">{detailTitle}</h2>
+                        {!editor && organization?.status === 0 && <Tag>已禁用</Tag>}
                     </div>
-                    {organization && <div className="flex flex-wrap gap-2">
-                        {tree?.canCreate && <Button size="small" disabled={removing}
-                            onClick={() => setEditor({ parent: selection })}>新建下级</Button>}
-                        <Button type="primary" size="small" disabled={removing}
-                            onClick={() => setEditor({ organization })}>编辑</Button>
-                        {tree?.canCreate && <Button size="small" danger loading={removing}
-                            onClick={() => void remove(organization)}>删除</Button>}
+                    {!editor && <div className="flex flex-wrap gap-2">
+                        {tree?.canCreate && <Button size="small" type="primary" disabled={removing}
+                            onClick={() => setEditor({})}>新建根组织</Button>}
+                        {organization && <>
+                            {tree?.canCreate && <Button size="small" disabled={removing}
+                                onClick={() => setEditor({ parent: selection })}>新建下级</Button>}
+                            <Button size="small" disabled={removing}
+                                onClick={() => setEditor({ organization })}>编辑</Button>
+                            {tree?.canCreate && <Button size="small" danger loading={removing}
+                                onClick={() => void remove(organization)}>删除</Button>}
+                        </>}
                     </div>}
                 </div>
+                {editor ? <OrganizationEditor {...editor} onClose={() => setEditor(undefined)} onSaved={(saved) => {
+                    setEditor(undefined);
+                    setActionError('');
+                    setSelectedId(saved.id);
+                    setRevision((value) => value + 1);
+                }} /> : <>
                 {actionError && <p role="alert" className="mx-4 text-sm text-red-600">{actionError}</p>}
                 {detailError && <p role="alert" className="m-4 text-sm text-red-600">{detailError}</p>}
                 {loadingTree || loadingDetail ? <div className="grid min-h-40 place-items-center"><Spin /></div>
                     : organization ? <OrganizationProfile organization={organization} parentName={parentName} />
                     : !detailError && <Empty className="py-4" description="暂无可查看的组织" />}
+                </>}
             </section>
             <section className="orbit-panel min-w-0" aria-label="组织树">
-                <div className="orbit-toolbar justify-between">
+                <div className="orbit-toolbar">
                     <h2 className="font-semibold text-slate-800">组织树</h2>
-                    {tree?.canCreate && <Button size="small" type="primary"
-                        onClick={() => setEditor({})}>新建根组织</Button>}
                 </div>
                 {treeError ? (
                     <div className="p-4">
@@ -276,6 +286,7 @@ export default function OrganizationManagement() {
                     <div className="min-h-24 overflow-x-auto px-3 pb-4">
                         {treeData.length > 0 ? (
                             <Tree key={revision} treeData={treeData} showLine blockNode defaultExpandAll
+                                selectable={!editor && !removing}
                                 selectedKeys={selectedId ? [selectedId] : []}
                                 onSelect={([key]) => {
                                     const id = String(key);
@@ -288,12 +299,6 @@ export default function OrganizationManagement() {
                     </div>
                 </Spin>}
             </section>
-            {editor && <OrganizationEditor {...editor} onClose={() => setEditor(undefined)} onSaved={(saved) => {
-                setEditor(undefined);
-                setActionError('');
-                setSelectedId(saved.id);
-                setRevision((value) => value + 1);
-            }} />}
             {dialog}
         </div>
     );
