@@ -108,18 +108,12 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
     );
 }
 
-const loadOrganizations: LoadPage<DirectoryItem> = (query) => iamClient.get('/api/organizations', query);
 const loadAreas: LoadPage<DirectoryItem> = (query) => iamClient.get('/api/areas', query);
 
 const nameAndCode: TableColumnsType<DirectoryItem> = [
     { title: '名称', dataIndex: 'name' },
     { title: '编码', dataIndex: 'code' },
 ];
-
-export function OrganizationManagement() {
-    return <Directory load={loadOrganizations}
-        columns={[...nameAndCode, { title: '描述', dataIndex: 'description' }]} />;
-}
 
 export function AreaManagement() {
     return <Directory load={loadAreas}
