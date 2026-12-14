@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApartmentOutlined, LockOutlined } from '@ant-design/icons';
-import { Button, Descriptions, Empty, Form, Image, Input, InputNumber, Select, Spin, Tag, Tree } from 'antd';
+import { Button, Descriptions, Empty, Form, Input, InputNumber, Select, Spin, Tag, Tree } from 'antd';
 import type { TreeDataNode } from 'antd';
 import { useConfirmDialog } from '@/components/confirm-dialog';
+import { FileUpload } from '@/components/file-upload';
+import { SystemFileImage } from '@/components/system-file-image';
 import {
     organizationApi,
     type OrganizationDetails,
@@ -43,17 +45,14 @@ function toTreeData(nodes: OrganizationNode[]): TreeDataNode[] {
     return roots;
 }
 
-/** Returns a browser-safe HTTP image URL when the stored address is valid. */
-function imageSource(cover?: string | null): string | undefined {
-    if (!cover) return undefined;
-    try {
-        const url = new URL(cover);
-        return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
-            ? url.href
-            : undefined;
-    } catch {
-        return undefined;
-    }
+const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Validates the allowed raster formats for organization covers. */
+function validateCover(file: File): string | undefined {
+    const allowed = file.type ? COVER_TYPES.includes(file.type) : /\.(jpe?g|png|webp)$/i.test(file.name);
+    if (!allowed) return '请选择 JPG、PNG 或 WebP 图片';
+    if (!file.size) return '图片文件不能为空';
+    return undefined;
 }
 
 /** Renders an organization editor and reports the saved organization through onSaved. */
@@ -65,11 +64,13 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
 }) {
     const [form] = Form.useForm<OrganizationFields>();
     const [saving, setSaving] = useState(false);
+    const [uploadingCover, setUploadingCover] = useState(false);
+    const cover = Form.useWatch('cover', form);
     const [error, setError] = useState('');
 
     /** Saves the submitted organization fields and surfaces server validation errors. */
     async function save(fields: OrganizationFields) {
-        if (saving) return;
+        if (saving || uploadingCover) return;
         setSaving(true);
         setError('');
         try {
@@ -116,9 +117,11 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
                         <InputNumber min={0} max={2147483647} precision={0} />
                     </Form.Item>
                 </div>
-                <Form.Item name="cover" label="概览图地址">
-                    <Input maxLength={512} placeholder="https://" />
+                <Form.Item name="cover" label="鸟瞰图">
+                    <FileUpload accept={COVER_TYPES.join(',')} buttonText="上传鸟瞰图"
+                        disabled={saving} validate={validateCover} onBusyChange={setUploadingCover} />
                 </Form.Item>
+                {cover && <div className="mb-4"><SystemFileImage value={cover} alt="鸟瞰图预览" /></div>}
                 <Form.Item name="address" label="地址">
                     <Input maxLength={512} />
                 </Form.Item>
@@ -128,7 +131,7 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
                 {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
                 <div className="flex justify-end gap-2">
                     <Button disabled={saving} onClick={onClose}>取消</Button>
-                    <Button type="primary" htmlType="submit" loading={saving}>保存</Button>
+                    <Button type="primary" htmlType="submit" loading={saving} disabled={uploadingCover}>保存</Button>
                 </div>
             </Form>
         </div>
@@ -140,13 +143,12 @@ function OrganizationProfile({ organization, parentName }: {
     organization: OrganizationDetails;
     parentName?: string;
 }) {
-    const cover = imageSource(organization.cover);
+    const cover = organization.cover;
     return (
         <div className="grid gap-4 p-4">
-            {cover ? <Image src={cover} alt={`${organization.name}概览图`} referrerPolicy="no-referrer"
-                className="max-h-80 w-auto object-contain" /> : (
+            {cover ? <SystemFileImage value={cover} alt={`${organization.name}鸟瞰图`} /> : (
                 <div className="grid min-h-24 place-items-center rounded-sm bg-slate-50 text-slate-500">
-                    <span><ApartmentOutlined /> 暂无概览图</span>
+                    <span><ApartmentOutlined /> 暂无鸟瞰图</span>
                 </div>
             )}
             <Descriptions size="small" column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }} items={[

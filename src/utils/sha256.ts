@@ -19,79 +19,110 @@ function rotateRight(value: number, bits: number): number {
     return (value >>> bits) | (value << (32 - bits));
 }
 
-export function sha256Bytes(input: Uint8Array): Uint8Array {
-    const bitLength = input.length * 8;
-    const paddedLength = ((input.length + 9 + 63) >> 6) << 6;
-    const buffer = new Uint8Array(paddedLength);
-    buffer.set(input);
-    buffer[input.length] = 0x80;
+/** Updates the digest state using a complete 64-byte block. */
+function compress(hash: Uint32Array, words: Uint32Array, view: DataView, offset: number): void {
+    for (let i = 0; i < 16; i += 1) {
+        words[i] = view.getUint32(offset + i * 4);
+    }
+    for (let i = 16; i < 64; i += 1) {
+        const s0 =
+            rotateRight(words[i - 15], 7) ^
+            rotateRight(words[i - 15], 18) ^
+            (words[i - 15] >>> 3);
+        const s1 =
+            rotateRight(words[i - 2], 17) ^
+            rotateRight(words[i - 2], 19) ^
+            (words[i - 2] >>> 10);
+        words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
+    }
 
-    const view = new DataView(buffer.buffer);
-    view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000));
-    view.setUint32(paddedLength - 4, bitLength >>> 0);
+    let a = hash[0];
+    let b = hash[1];
+    let c = hash[2];
+    let d = hash[3];
+    let e = hash[4];
+    let f = hash[5];
+    let g = hash[6];
+    let h = hash[7];
 
-    const hash = new Uint32Array([
+    for (let i = 0; i < 64; i += 1) {
+        const s1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + s1 + ch + K[i] + words[i]) >>> 0;
+        const s0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (s0 + maj) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = (d + temp1) >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (temp1 + temp2) >>> 0;
+    }
+
+    hash[0] = (hash[0] + a) >>> 0;
+    hash[1] = (hash[1] + b) >>> 0;
+    hash[2] = (hash[2] + c) >>> 0;
+    hash[3] = (hash[3] + d) >>> 0;
+    hash[4] = (hash[4] + e) >>> 0;
+    hash[5] = (hash[5] + f) >>> 0;
+    hash[6] = (hash[6] + g) >>> 0;
+    hash[7] = (hash[7] + h) >>> 0;
+}
+
+/** Incremental SHA-256 for streaming files and insecure-context PKCE. */
+export class Sha256 {
+    private readonly hash = new Uint32Array([
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
         0x5be0cd19,
     ]);
-    const words = new Uint32Array(64);
+    private readonly words = new Uint32Array(64);
+    private readonly tail = new Uint8Array(64);
+    private length = 0;
 
-    for (let offset = 0; offset < paddedLength; offset += 64) {
-        for (let i = 0; i < 16; i += 1) {
-            words[i] = view.getUint32(offset + i * 4);
+    /** Appends bytes to the digest without retaining the supplied chunk. */
+    update(input: Uint8Array): void {
+        const previousTail = this.length % 64;
+        this.length += input.length;
+        let offset = 0;
+        if (previousTail) {
+            offset = Math.min(input.length, 64 - previousTail);
+            this.tail.set(input.subarray(0, offset), previousTail);
+            if (previousTail + offset < 64) return;
+            compress(this.hash, this.words, new DataView(this.tail.buffer), 0);
         }
-        for (let i = 16; i < 64; i += 1) {
-            const s0 =
-                rotateRight(words[i - 15], 7) ^
-                rotateRight(words[i - 15], 18) ^
-                (words[i - 15] >>> 3);
-            const s1 =
-                rotateRight(words[i - 2], 17) ^
-                rotateRight(words[i - 2], 19) ^
-                (words[i - 2] >>> 10);
-            words[i] = (words[i - 16] + s0 + words[i - 7] + s1) >>> 0;
+        const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
+        for (; offset + 64 <= input.length; offset += 64) {
+            compress(this.hash, this.words, view, offset);
         }
-
-        let a = hash[0];
-        let b = hash[1];
-        let c = hash[2];
-        let d = hash[3];
-        let e = hash[4];
-        let f = hash[5];
-        let g = hash[6];
-        let h = hash[7];
-
-        for (let i = 0; i < 64; i += 1) {
-            const s1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
-            const ch = (e & f) ^ (~e & g);
-            const temp1 = (h + s1 + ch + K[i] + words[i]) >>> 0;
-            const s0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
-            const maj = (a & b) ^ (a & c) ^ (b & c);
-            const temp2 = (s0 + maj) >>> 0;
-            h = g;
-            g = f;
-            f = e;
-            e = (d + temp1) >>> 0;
-            d = c;
-            c = b;
-            b = a;
-            a = (temp1 + temp2) >>> 0;
-        }
-
-        hash[0] = (hash[0] + a) >>> 0;
-        hash[1] = (hash[1] + b) >>> 0;
-        hash[2] = (hash[2] + c) >>> 0;
-        hash[3] = (hash[3] + d) >>> 0;
-        hash[4] = (hash[4] + e) >>> 0;
-        hash[5] = (hash[5] + f) >>> 0;
-        hash[6] = (hash[6] + g) >>> 0;
-        hash[7] = (hash[7] + h) >>> 0;
+        this.tail.set(input.subarray(offset), 0);
     }
 
-    const result = new Uint8Array(32);
-    const resultView = new DataView(result.buffer);
-    for (let i = 0; i < hash.length; i += 1) {
-        resultView.setUint32(i * 4, hash[i]);
+    /** Finalizes the digest and returns its 32 bytes. */
+    digest(): Uint8Array {
+        const tailLength = this.length % 64;
+        const padding = new Uint8Array(tailLength < 56 ? 64 : 128);
+        padding.set(this.tail.subarray(0, tailLength));
+        padding[tailLength] = 0x80;
+        const view = new DataView(padding.buffer);
+        const bits = this.length * 8;
+        view.setUint32(padding.length - 8, Math.floor(bits / 0x100000000));
+        view.setUint32(padding.length - 4, bits >>> 0);
+        for (let offset = 0; offset < padding.length; offset += 64) {
+            compress(this.hash, this.words, view, offset);
+        }
+        const result = new Uint8Array(32);
+        const output = new DataView(result.buffer);
+        this.hash.forEach((value, index) => output.setUint32(index * 4, value));
+        return result;
     }
-    return result;
+}
+
+/** Returns the SHA-256 digest of a complete byte array. */
+export function sha256Bytes(input: Uint8Array): Uint8Array {
+    const hash = new Sha256();
+    hash.update(input);
+    return hash.digest();
 }

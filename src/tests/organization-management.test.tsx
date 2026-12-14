@@ -1,15 +1,23 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrganizationManagement from '@/pages/system/organization-management';
 import { organizationApi } from '@/services/organization';
+import { fetchSystemFile, uploadSystemFile } from '@/services/system-file';
 
 vi.mock('@/services/organization', () => ({
-    organizationApi: { tree: vi.fn(), get: vi.fn() },
+    organizationApi: { tree: vi.fn(), get: vi.fn(), save: vi.fn() },
+}));
+
+vi.mock('@/services/system-file', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/services/system-file')>(),
+    uploadSystemFile: vi.fn(),
+    fetchSystemFile: vi.fn(),
 }));
 
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe('OrganizationManagement', () => {
@@ -42,4 +50,39 @@ describe('OrganizationManagement', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: '新建根组织' })).not.toBeInTheDocument();
     });
+
+    it('uploads the bird’s-eye image and saves the returned private file ID', async () => {
+        const organization = { id: 'plant', name: '工厂', code: 'PLANT', type: 3, status: 1, showOrder: 0 };
+        const fileId = '1234567890abcdef1234567890abcdef';
+        vi.mocked(organizationApi.tree).mockResolvedValue({
+            canCreate: false,
+            nodes: [{ id: 'plant', parentId: null, name: '工厂', manageable: true }],
+        });
+        vi.mocked(organizationApi.get).mockResolvedValue(organization);
+        vi.mocked(organizationApi.save).mockResolvedValue({ ...organization, cover: fileId });
+        vi.mocked(fetchSystemFile).mockResolvedValue(new Blob(['image']));
+        class TestUrl extends URL {
+            static createObjectURL = vi.fn(() => 'blob:preview');
+            static revokeObjectURL = vi.fn();
+        }
+        vi.stubGlobal('URL', TestUrl);
+        vi.mocked(uploadSystemFile).mockResolvedValue({
+            id: fileId, sha256: 'a'.repeat(64), originalName: 'bird.png', sizeBytes: 3,
+            extension: 'png', verificationStatus: 'VERIFIED',
+        });
+
+        render(<OrganizationManagement />);
+        fireEvent.click(await screen.findByRole('button', { name: /^编\s*辑$/ }));
+        const file = new File(['abc'], 'bird.png', { type: 'image/png' });
+        fireEvent.change(screen.getByLabelText('鸟瞰图'), { target: { files: [file] } });
+
+        expect(await screen.findByAltText('鸟瞰图预览')).toHaveAttribute('src', 'blob:preview');
+        expect(uploadSystemFile).toHaveBeenCalledWith(file, {}, expect.any(AbortSignal), expect.any(Function));
+        fireEvent.click(screen.getByRole('button', { name: /^保\s*存$/ }));
+        await waitFor(() => expect(organizationApi.save).toHaveBeenCalledWith(
+            expect.objectContaining({ cover: fileId }), 'plant',
+        ));
+        expect(fetchSystemFile).toHaveBeenCalledWith(fileId, expect.any(AbortSignal));
+    });
+
 });

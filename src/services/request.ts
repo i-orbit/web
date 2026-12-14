@@ -1,4 +1,4 @@
-import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type AxiosRequestConfig, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import {
     clearTokens,
     getAccessToken,
@@ -20,10 +20,12 @@ interface ProblemDetails {
     title?: string;
 }
 
+type RequestOptions = Pick<AxiosRequestConfig, 'signal' | 'timeout' | 'responseType' | 'headers'>;
+
 export interface HttpClient {
-    get<T>(url: string, params?: object): Promise<T>;
-    post<T>(url: string, data?: unknown): Promise<T>;
-    put<T>(url: string, data?: unknown): Promise<T>;
+    get<T>(url: string, params?: object, options?: RequestOptions): Promise<T>;
+    post<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T>;
+    put<T>(url: string, data?: unknown, options?: RequestOptions): Promise<T>;
     delete<T>(url: string): Promise<T>;
 }
 
@@ -129,12 +131,12 @@ function createClient(baseURL: string): HttpClient {
     );
 
     return {
-        get: <T>(url: string, params?: object) =>
-            unwrapResponse<T>(instance.get<unknown>(url, { params })),
-        post: <T>(url: string, data?: unknown) =>
-            unwrapResponse<T>(instance.post<unknown>(url, data)),
-        put: <T>(url: string, data?: unknown) =>
-            unwrapResponse<T>(instance.put<unknown>(url, data)),
+        get: <T>(url: string, params?: object, options?: RequestOptions) =>
+            unwrapResponse<T>(instance.get<unknown>(url, { ...options, params })),
+        post: <T>(url: string, data?: unknown, options?: RequestOptions) =>
+            unwrapResponse<T>(instance.post<unknown>(url, data, options)),
+        put: <T>(url: string, data?: unknown, options?: RequestOptions) =>
+            unwrapResponse<T>(instance.put<unknown>(url, data, options)),
         delete: <T>(url: string) => unwrapResponse<T>(instance.delete<unknown>(url)),
     };
 }

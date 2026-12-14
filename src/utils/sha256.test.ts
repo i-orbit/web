@@ -1,5 +1,8 @@
+/// <reference types="node" />
+
 import { describe, expect, it } from 'vitest';
-import { sha256Bytes } from '@/utils/sha256';
+import { createHash } from 'node:crypto';
+import { Sha256, sha256Bytes } from '@/utils/sha256';
 
 function encode(value: string): Uint8Array {
     return Uint8Array.from(value, (char) => char.charCodeAt(0));
@@ -25,6 +28,15 @@ describe('sha256Bytes', () => {
         expect(toHex(sha256Bytes(encode('abc')))).toBe(
             'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
         );
+    });
+
+    it.each([55, 56, 63, 64, 65, 119, 120, 128, 4097])('hashes %i bytes across uneven chunks', (length) => {
+        const input = Uint8Array.from({ length }, (_, index) => index % 256);
+        const hash = new Sha256();
+        for (let offset = 0; offset < input.length; offset += 19) {
+            hash.update(input.subarray(offset, offset + 19));
+        }
+        expect(toHex(hash.digest())).toBe(createHash('sha256').update(input).digest('hex'));
     });
 
     it('matches the RFC 7636 S256 example', () => {
