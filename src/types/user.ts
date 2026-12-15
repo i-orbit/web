@@ -5,6 +5,7 @@ export interface EntityReference {
 
 export interface UserProfile {
     organizations?: EntityReference[] | null;
+    primaryOrganization?: EntityReference | null;
     defaultOrganization?: EntityReference | null;
 }
 
@@ -31,6 +32,17 @@ export interface ManagedUser extends UserProfile {
     email: string | null;
     phone: string | null;
     status: number | null;
+    employeeNumber?: string | null;
+    avatar?: string | null;
+    genderShowValue?: string | null;
+    birthday?: string | null;
+    remark?: string | null;
+    hiredAt?: string | null;
+    regularizedAt?: string | null;
+    terminatedAt?: string | null;
+    employmentStatusShowValue?: string | null;
+    primaryPosition?: EntityReference | null;
+    positions?: EntityReference[] | null;
     roles?: EntityReference[];
 }
 

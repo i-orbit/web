@@ -11,7 +11,8 @@ import ModuleManagement from '@/pages/system/module-management';
 import StandardMenuManagement from '@/pages/system/standard-menu-management';
 import Tenants from '@/pages/system/tenants';
 import UserGroupManagement from '@/pages/system/user-group-management';
-import { AreaManagement, RoleManagement, UserManagement } from '@/pages/system/basic-configuration-pages';
+import AreaManagement from '@/pages/system/area-management';
+import { RoleManagement, UserManagement } from '@/pages/system/basic-configuration-pages';
 import AuthGuard from '@/router/auth-guard';
 
 export const router = createBrowserRouter([

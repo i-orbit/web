@@ -181,13 +181,13 @@ body {
     margin-block: 15px;
 }
 
-.orbit-workspace-inner > .orbit-organization-page {
+.orbit-workspace-inner > .orbit-hierarchy-page {
     grid-template-columns: clamp(280px, 30%, 380px) minmax(0, 1fr);
     align-content: stretch;
 }
 
 @media (max-width: 760px) {
-    .orbit-workspace-inner > .orbit-organization-page {
+    .orbit-workspace-inner > .orbit-hierarchy-page {
         grid-template-columns: minmax(0, 1fr);
         align-content: start;
     }

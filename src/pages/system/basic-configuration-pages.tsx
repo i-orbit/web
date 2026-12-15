@@ -4,9 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Descriptions, Form, Input, InputNumber, Select, Table, Tag, Tree } from 'antd';
 import type { TableColumnsType } from 'antd';
 import Modal from '@/components/modal';
+import { SystemFileImage } from '@/components/system-file-image';
 import RoleDataPermissionModal from '@/pages/system/role-data-permission-modal';
 import { menuApi } from '@/services/menu';
-import { getErrorMessage, iamClient } from '@/services/request';
+import { getErrorMessage } from '@/services/request';
 import { roleApi } from '@/services/role';
 import { userApi } from '@/services/user';
 import { useConfirmDialog } from '@/components/confirm-dialog';
@@ -19,10 +20,6 @@ import type { MenuNode } from '@/types/menu';
 interface DirectoryItem {
     id: string;
     name: string | null;
-    code?: string;
-    username?: string;
-    description?: string | null;
-    address?: string | null;
 }
 
 type LoadPage<T> = (query: { pageNumber: number; pageSize: number; keywords?: string; status?: number }) => Promise<PageResult<T>>;
@@ -107,18 +104,6 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
             </div>
         </div>
     );
-}
-
-const loadAreas: LoadPage<DirectoryItem> = (query) => iamClient.get('/api/areas', query);
-
-const nameAndCode: TableColumnsType<DirectoryItem> = [
-    { title: '名称', dataIndex: 'name' },
-    { title: '编码', dataIndex: 'code' },
-];
-
-export function AreaManagement() {
-    return <Directory load={loadAreas}
-        columns={[...nameAndCode, { title: '地址', dataIndex: 'address' }, { title: '描述', dataIndex: 'description' }]} />;
 }
 
 function toTreeData(menus: MenuNode[]): { key: string; title: string; children: ReturnType<typeof toTreeData> }[] {
@@ -265,6 +250,14 @@ function UserEditor({ user, roles, onClose, onSaved }: {
     );
 }
 
+const USER_DATE_FORMAT = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium' });
+
+/** Formats a date returned by the user API, using a placeholder for missing or invalid values. */
+function formatUserDate(value?: string | null): string {
+    const instant = value ? Date.parse(value) : NaN;
+    return Number.isNaN(instant) ? '—' : USER_DATE_FORMAT.format(instant);
+}
+
 /** Renders the tenant user directory and account management actions. */
 export function UserManagement() {
     const [editor, setEditor] = useState<{ user?: ManagedUser; roles: Role[] }>();
@@ -329,6 +322,7 @@ export function UserManagement() {
             columns={[
                 { title: '姓名', dataIndex: 'name' },
                 { title: '用户名', dataIndex: 'username' },
+                { title: '员工编号', render: (_, user) => user.employeeNumber || '—' },
                 { title: '邮箱', dataIndex: 'email' },
                 { title: '手机号', dataIndex: 'phone' },
                 { title: '状态', render: (_, user) => USER_STATUSES.find(({ value }) => value === user.status)?.label ?? '—' },
@@ -341,14 +335,30 @@ export function UserManagement() {
         {error && <p role="alert" className="m-2 text-sm text-red-600">{error}</p>}
         {detail && (
             <Modal open title="用户详情" onClose={() => setDetail(undefined)}>
-                <Descriptions column={1} size="small" items={[
+                {detail.avatar && <div className="mb-4 w-24">
+                    <SystemFileImage value={detail.avatar} alt={`${detail.name}的头像`} />
+                </div>}
+                <Descriptions column={{ xs: 1, sm: 2, md: 2, lg: 2, xl: 2, xxl: 2 }} size="small" items={[
                     { key: 'name', label: '姓名', children: detail.name },
                     { key: 'username', label: '用户名', children: detail.username },
+                    { key: 'employeeNumber', label: '员工编号', children: detail.employeeNumber || '—' },
+                    { key: 'gender', label: '性别', children: detail.genderShowValue || '—' },
+                    { key: 'birthday', label: '生日', children: formatUserDate(detail.birthday) },
+                    { key: 'status', label: '账号状态', children: USER_STATUSES.find(({ value }) => value === detail.status)?.label ?? '—' },
                     { key: 'email', label: '邮箱', children: detail.email || '—' },
                     { key: 'phone', label: '手机号', children: detail.phone || '—' },
-                    { key: 'status', label: '状态', children: USER_STATUSES.find(({ value }) => value === detail.status)?.label ?? '—' },
-                    { key: 'roles', label: '角色', children: detail.roles?.map(({ name }) => name).join('、') || '—' },
-                    { key: 'organizations', label: '组织', children: detail.organizations?.map(({ name }) => name).join('、') || '—' },
+                    { key: 'employmentStatus', label: '人事状态', children: detail.employmentStatusShowValue || '—' },
+                    { key: 'hiredAt', label: '入职日期', children: formatUserDate(detail.hiredAt) },
+                    { key: 'regularizedAt', label: '转正日期', children: formatUserDate(detail.regularizedAt) },
+                    { key: 'terminatedAt', label: '离职日期', children: formatUserDate(detail.terminatedAt) },
+                    { key: 'primaryOrganization', label: '默认组织', children: detail.primaryOrganization?.name
+                        || detail.defaultOrganization?.name || '—' },
+                    { key: 'organizations', label: '所属组织', children: detail.organizations?.map(({ name }) => name).join('、') || '—' },
+                    { key: 'primaryPosition', label: '默认岗位', children: detail.primaryPosition?.name || '—' },
+                    { key: 'positions', label: '所属岗位', children: detail.positions?.map(({ name }) => name).join('、') || '—' },
+                    { key: 'roles', label: '角色', span: 'filled', children: detail.roles?.map(({ name }) => name).join('、') || '—' },
+                    { key: 'remark', label: '备注', span: 'filled',
+                        children: <span className="whitespace-pre-wrap break-words">{detail.remark || '—'}</span> },
                 ]} />
             </Modal>
         )}

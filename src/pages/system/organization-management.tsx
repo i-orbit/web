@@ -242,7 +242,7 @@ export default function OrganizationManagement() {
     }
 
     return (
-        <div className="orbit-page orbit-organization-page">
+        <div className="orbit-page orbit-hierarchy-page">
             <section className="orbit-panel min-w-0" aria-label="组织树">
                 <div className="orbit-toolbar">
                     <h2 className="font-semibold text-slate-800">组织树</h2>
