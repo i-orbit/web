@@ -113,7 +113,7 @@ function toMenuItems(nodes: MenuNode[]): NonNullable<MenuProps['items']> {
         return {
             key: node.id,
             icon: (
-                <span className="inline-flex w-4 justify-center text-[15px] leading-none">
+                <span className="inline-flex w-4 justify-center text-[15px] leading-none [&>img]:size-5 [&>img]:shrink-0">
                     <MenuIcon
                         value={node.icon}
                         fallback="•"
