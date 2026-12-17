@@ -18,6 +18,7 @@ export interface AuthenticatedUser {
     phone: string | null;
     email: string | null;
     status: number | null;
+    tenantAdministrator?: boolean;
     roleCodes: string[];
     permissionCodes: string[];
     organizationIds: string[];

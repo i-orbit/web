@@ -2,10 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrganizationManagement from '@/pages/system/organization-management';
 import { organizationApi } from '@/services/organization';
+import { iamClient } from '@/services/request';
 import { fetchSystemFile, uploadSystemFile } from '@/services/system-file';
 
-vi.mock('@/services/organization', () => ({
-    organizationApi: { tree: vi.fn(), get: vi.fn(), save: vi.fn() },
+vi.mock('@/services/organization', async (importOriginal) => ({
+    organizationApi: {
+        tree: vi.fn((await importOriginal<typeof import('@/services/organization')>()).organizationApi.tree),
+        get: vi.fn(),
+        save: vi.fn(),
+    },
 }));
 
 vi.mock('@/services/system-file', async (importOriginal) => ({
@@ -17,18 +22,17 @@ vi.mock('@/services/system-file', async (importOriginal) => ({
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
 describe('OrganizationManagement', () => {
     it('shows the restricted root but only loads details for manageable organizations', async () => {
-        vi.mocked(organizationApi.tree).mockResolvedValue({
-            canCreate: false,
-            nodes: [
-                { id: 'root', parentId: null, name: '总部', manageable: false },
-                { id: 'child', parentId: 'root', name: '生产部', manageable: true },
-            ],
-        });
+        vi.spyOn(iamClient, 'get').mockResolvedValueOnce([
+            { id: 'root', name: '总部', authorized: false, children: [
+                { id: 'child', name: '生产部', authorized: true, children: [] },
+            ] },
+        ]).mockResolvedValueOnce({ roleCodes: [], permissionCodes: [] });
         vi.mocked(organizationApi.get).mockResolvedValue({
             id: 'child', parentId: 'root', name: '生产部', code: 'PROD', type: 4, status: 1,
             showOrder: 0, description: '负责生产运营', contact: '联系人甲', leader: '负责人乙',
