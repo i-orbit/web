@@ -12,7 +12,7 @@ import {
     buttonSecondaryClassName,
 } from '@/components/form-field';
 import { moduleApi } from '@/services/module';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { standardMenuApi } from '@/services/standard-menu';
 import type { MenuTarget } from '@/types/menu';
 import type { Module } from '@/types/module';
@@ -152,7 +152,6 @@ export default function StandardMenuManagement() {
     const [module, setModule] = useState<Module | null>(null);
     const [tree, setTree] = useState<StandardMenuNode[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const [syncLoading, setSyncLoading] = useState(false);
 
@@ -164,7 +163,6 @@ export default function StandardMenuManagement() {
 
     const load = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
             const [modules, menus] = await Promise.all([
                 moduleApi.list(),
@@ -173,7 +171,8 @@ export default function StandardMenuManagement() {
             setModule(modules.find((item) => item.code === moduleCode) ?? null);
             setTree(menus);
         } catch (err) {
-            setError(getErrorMessage(err));
+            setMessage('');
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -244,7 +243,8 @@ export default function StandardMenuManagement() {
             setFormOpen(false);
             await load();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            setMessage('');
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -258,7 +258,8 @@ export default function StandardMenuManagement() {
             await standardMenuApi.remove(node.id);
             await load();
         } catch (err) {
-            setError(getErrorMessage(err));
+            setMessage('');
+            showRequestError(err);
         }
     }
 
@@ -280,7 +281,8 @@ export default function StandardMenuManagement() {
             });
             await load();
         } catch (err) {
-            setError(getErrorMessage(err));
+            setMessage('');
+            showRequestError(err);
         }
     }
 
@@ -294,13 +296,13 @@ export default function StandardMenuManagement() {
             return;
         }
         setSyncLoading(true);
-        setError('');
         setMessage('');
         try {
             const result = await standardMenuApi.sync(moduleCode);
             setMessage(`同步完成，共影响 ${result.affected} 条租户菜单`);
         } catch (err) {
-            setError(getErrorMessage(err));
+            setMessage('');
+            showRequestError(err);
         } finally {
             setSyncLoading(false);
         }
@@ -309,15 +311,9 @@ export default function StandardMenuManagement() {
     return (
         <div className="orbit-page">
             {dialog}
-            {(error || message) && (
-                <div
-                    className={`mb-2 rounded-[3px] border px-3 py-2 text-[13px] ${
-                        error
-                            ? 'border-red-200 bg-red-50 text-red-600'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-600'
-                    }`}
-                >
-                    {error || message}
+            {message && (
+                <div className="mb-2 rounded-[3px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-600">
+                    {message}
                 </div>
             )}
 

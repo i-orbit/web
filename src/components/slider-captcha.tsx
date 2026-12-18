@@ -6,6 +6,7 @@ import {
     type KeyboardEvent as ReactKeyboardEvent,
     type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { showRequestError } from '@/services/request';
 import { AUTHORIZATION_BASE_URL } from '@/services/oauth';
 
 export interface CaptchaAnswer {
@@ -41,13 +42,13 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
     const [ratio, setRatio] = useState(0);
     const [dragging, setDragging] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const trackRef = useRef<HTMLDivElement>(null);
     const started = useRef(false);
 
     const loadChallenge = useCallback(async () => {
         setLoading(true);
-        setError('');
+        setLoadFailed(false);
         setRatio(0);
         onChange(null);
         try {
@@ -57,12 +58,15 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
                 headers: { Accept: 'application/json' },
             });
             if (!response.ok) {
-                throw new Error(`验证码加载失败 (${response.status})`);
+                const problem = await response.json().catch(() => null) as
+                    { message?: string; detail?: string; title?: string } | null;
+                throw new Error(problem?.message || problem?.detail || problem?.title || `验证码加载失败 (${response.status})`);
             }
             setChallenge((await response.json()) as CaptchaChallenge);
         } catch (loadError) {
             setChallenge(null);
-            setError(loadError instanceof Error ? loadError.message : '验证码加载失败');
+            setLoadFailed(true);
+            showRequestError(loadError instanceof Error ? loadError : new Error('验证码加载失败'));
         } finally {
             setLoading(false);
         }
@@ -181,7 +185,7 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
                     </>
                 ) : (
                     <div className="flex h-40 items-center justify-center px-4 text-center text-sm text-gray-400">
-                        {loading || !error ? '验证码加载中...' : error}
+                        {loadFailed ? '验证码加载失败' : '验证码加载中...'}
                     </div>
                 )}
             </div>
@@ -227,8 +231,8 @@ export default function SliderCaptcha({ onChange, disabled = false }: SliderCapt
             </div>
 
             <div className="flex items-center justify-between text-xs">
-                <span className={error ? 'text-red-500' : 'text-gray-400'}>
-                    {error || (challenge ? `拼图有效时间 ${challenge.expiresIn} 秒` : '')}
+                <span className="text-gray-400">
+                    {challenge ? `拼图有效时间 ${challenge.expiresIn} 秒` : ''}
                 </span>
                 <button
                     type="button"

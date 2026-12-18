@@ -11,7 +11,7 @@ import {
     buttonSecondaryClassName,
 } from '@/components/form-field';
 import { moduleApi } from '@/services/module';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import type { Module, ModulePayload } from '@/types/module';
 import { formatDateTime } from '@/utils/format';
 
@@ -29,7 +29,6 @@ export default function ModuleManagement() {
     const navigate = useNavigate();
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
     const [statusInput, setStatusInput] = useState('');
     const [query, setQuery] = useState({ keywords: '', status: '' });
     const [formOpen, setFormOpen] = useState(false);
@@ -40,11 +39,10 @@ export default function ModuleManagement() {
 
     const load = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
             setModules(await moduleApi.list());
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -113,7 +111,7 @@ export default function ModuleManagement() {
             setFormOpen(false);
             await load();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -129,7 +127,7 @@ export default function ModuleManagement() {
             await moduleApi.remove(item.id);
             await load();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
@@ -181,11 +179,6 @@ export default function ModuleManagement() {
                 </form>
             </div>
 
-            {error && (
-                <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                    {error}
-                </div>
-            )}
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">

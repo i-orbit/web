@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { UploadOutlined } from '@ant-design/icons';
 import { Button, Progress } from 'antd';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { uploadSystemFile, type UploadAttempt, type UploadProgress } from '@/services/system-file';
 
 interface FileUploadProps {
@@ -29,7 +29,8 @@ export function FileUpload({
     const active = useRef<AbortController | null>(null);
     const pending = useRef<{ file: File; attempt: UploadAttempt } | null>(null);
     const [progress, setProgress] = useState<UploadProgress>();
-    const [error, setError] = useState('');
+    const [uploadFailed, setUploadFailed] = useState(false);
+    const [validationMessage, setError] = useState('');
     const [fileName, setFileName] = useState('');
 
     useEffect(() => () => active.current?.abort(), []);
@@ -41,6 +42,7 @@ export function FileUpload({
         const controller = new AbortController();
         active.current = controller;
         setError('');
+        setUploadFailed(false);
         onBusyChange?.(true);
         try {
             const result = await uploadSystemFile(file, attempt, controller.signal, setProgress);
@@ -49,7 +51,10 @@ export function FileUpload({
             setFileName(file.name);
             onChange?.(result.id);
         } catch (failure) {
-            if (!controller.signal.aborted) setError(getErrorMessage(failure));
+            if (!controller.signal.aborted) {
+                setUploadFailed(true);
+                showRequestError(failure);
+            }
         } finally {
             active.current = null;
             if (!controller.signal.aborted) {
@@ -61,6 +66,7 @@ export function FileUpload({
 
     /** Validates the selected file before starting any upload. */
     function select(file: File) {
+        setUploadFailed(false);
         const validationError = validate?.(file);
         pending.current = validationError ? null : { file, attempt: {} };
         if (validationError) setError(validationError);
@@ -83,10 +89,11 @@ export function FileUpload({
                         pending.current = null;
                         setFileName('');
                         setError('');
+                        setUploadFailed(false);
                         onChange?.(null);
                     }}>移除</Button>}
                 {value && <span className="text-sm text-slate-500">{fileName || '已关联文件'}</span>}
-                {error && pending.current && <Button htmlType="button" disabled={disabled} onClick={() => void upload()}>
+                {uploadFailed && pending.current && <Button htmlType="button" disabled={disabled} onClick={() => void upload()}>
                     重试
                 </Button>}
             </div>
@@ -94,7 +101,7 @@ export function FileUpload({
                 <span className="text-sm text-slate-500">{labels[progress.phase]}</span>
                 <Progress percent={progress.percent} size="small" status="active" />
             </div>}
-            {error && <span role="alert" className="text-sm text-red-600">{error}</span>}
+            {validationMessage && <span role="alert" className="text-sm text-red-600">{validationMessage}</span>}
         </div>
     );
 }

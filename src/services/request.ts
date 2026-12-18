@@ -1,3 +1,4 @@
+import { message } from 'antd';
 import axios, { type AxiosError, type AxiosRequestConfig, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import {
     clearTokens,
@@ -16,6 +17,7 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 
 interface ProblemDetails {
     code?: string;
+    message?: string;
     detail?: string;
     title?: string;
 }
@@ -151,14 +153,23 @@ export const coreClient = createClient(coreBaseUrl);
 export const apiClient = createClient(import.meta.env.VITE_API_BASE_URL || '/api');
 
 /**
- * 从后端 ProblemDetails 响应中提取可展示的错误信息。
+ * Returns the display message for a request or client error.
  */
 export function getErrorMessage(error: unknown): string {
     if (axios.isAxiosError(error)) {
         const data = error.response?.data as ProblemDetails | undefined;
-        return data?.detail || data?.title || error.message;
+        return data?.message || data?.detail || data?.title || error.message;
     }
     return error instanceof Error ? error.message : '操作失败';
+}
+
+/**
+ * Displays a request failure to the user.
+ * @param error The failure caught by the caller.
+ * @returns Nothing.
+ */
+export function showRequestError(error: unknown): void {
+    void message.error(getErrorMessage(error));
 }
 
 export default apiClient;

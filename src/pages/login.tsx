@@ -1,10 +1,11 @@
+import { showRequestError } from '@/services/request';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CaptchaModal from '@/components/captcha-modal';
 import ConfirmDialog from '@/components/confirm-dialog';
 import OrbitWordmark from '@/components/orbit-wordmark';
 import type { CaptchaAnswer } from '@/components/slider-captcha';
-import { CaptchaInvalidError, login, SessionConflictError } from '@/services/auth';
+import { login, SessionConflictError } from '@/services/auth';
 import {
     beginAuthorization,
     consumeAuthNotice,
@@ -132,7 +133,7 @@ export default function Login() {
     ) {
         if (error instanceof SessionConflictError) {
             if (forcedReplacement) {
-                setServerError('强制登录失败，请重新完成验证后重试');
+                showRequestError(error);
                 return;
             }
             pendingLogin.current = { ...credentials, captcha: answer };
@@ -141,11 +142,7 @@ export default function Login() {
             return;
         }
 
-        if (error instanceof CaptchaInvalidError) {
-            setServerError('验证失败，请重新完成拼图验证');
-            return;
-        }
-        setServerError(error instanceof Error ? error.message : '登录失败，请重试');
+        showRequestError(error instanceof Error ? error : new Error('登录失败，请重试'));
     }
 
     async function performLogin(
@@ -172,7 +169,7 @@ export default function Login() {
         try {
             await beginAuthorization();
         } catch (error: unknown) {
-            setServerError(error instanceof Error ? error.message : '无法发起认证');
+            showRequestError(error instanceof Error ? error : new Error('无法发起认证'));
             setLoading(false);
         }
     }

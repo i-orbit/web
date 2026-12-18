@@ -49,6 +49,10 @@ const antdTheme: ThemeConfig = {
     },
 };
 
+ConfigProvider.config({
+    holderRender: (children) => <ConfigProvider locale={zhCN} theme={antdTheme}>{children}</ConfigProvider>,
+});
+
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <ConfigProvider locale={zhCN} theme={antdTheme}>

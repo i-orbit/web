@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { showRequestError } from '@/services/request';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     beginAuthorization,
@@ -23,7 +24,6 @@ export default function AuthGuard() {
     const started = useRef(false);
 
     const [status, setStatus] = useState<Status>('loading');
-    const [error, setError] = useState('');
 
     useEffect(() => {
         if (started.current) {
@@ -36,7 +36,7 @@ export default function AuthGuard() {
         const oauthError = params.get('error');
         if (oauthError) {
             setStatus('error');
-            setError(params.get('error_description') || oauthError);
+            showRequestError(new Error(params.get('error_description') || oauthError));
             return;
         }
 
@@ -49,7 +49,7 @@ export default function AuthGuard() {
                 })
                 .catch((err: unknown) => {
                     setStatus('error');
-                    setError(err instanceof Error ? err.message : '认证失败，请重新登录');
+                    showRequestError(err instanceof Error ? err : new Error('认证失败，请重新登录'));
                 });
             return;
         }
@@ -74,7 +74,7 @@ export default function AuthGuard() {
 
         void beginAuthorization(location.pathname + location.search).catch((err: unknown) => {
             setStatus('error');
-            setError(err instanceof Error ? err.message : '无法发起认证');
+            showRequestError(err instanceof Error ? err : new Error('无法发起认证'));
         });
     }, [location.pathname, location.search, navigate]);
 
@@ -89,14 +89,15 @@ export default function AuthGuard() {
                     <p className="text-sm text-slate-500">正在跳转认证...</p>
                 ) : (
                     <>
-                        <p className="max-w-md text-sm text-red-500">{error}</p>
                         <button
                             type="button"
                             className="mt-4 cursor-pointer rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600"
                             onClick={() => {
                                 setStatus('loading');
-                                setError('');
-                                void beginAuthorization('/');
+                                void beginAuthorization('/').catch((err: unknown) => {
+                                    setStatus('error');
+                                    showRequestError(err instanceof Error ? err : new Error('无法发起认证'));
+                                });
                             }}
                         >
                             重新登录

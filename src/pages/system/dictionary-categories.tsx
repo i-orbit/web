@@ -10,7 +10,7 @@ import {
     buttonSecondaryClassName,
 } from '@/components/form-field';
 import { dictionaryApi } from '@/services/dictionary';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import type { DictionaryCategory, DictionaryCategoryPayload } from '@/types/dictionary';
 
 interface CategoryTreeNode extends DictionaryCategory {
@@ -171,7 +171,6 @@ export default function DictionaryCategories() {
     const { confirm, dialog } = useConfirmDialog();
     const [categories, setCategories] = useState<DictionaryCategory[]>([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<DictionaryCategory | null>(null);
     const [form, setForm] = useState<CategoryFormState>(EMPTY_FORM);
@@ -180,11 +179,10 @@ export default function DictionaryCategories() {
 
     const load = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
             setCategories(await dictionaryApi.categories());
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -252,7 +250,7 @@ export default function DictionaryCategories() {
             setFormOpen(false);
             await load();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -268,18 +266,13 @@ export default function DictionaryCategories() {
             await dictionaryApi.removeCategory(item.id);
             await load();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
     return (
         <div className="orbit-page">
             {dialog}
-            {error && (
-                <div className="mb-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                    {error}
-                </div>
-            )}
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">

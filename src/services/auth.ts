@@ -11,6 +11,7 @@ export interface LoginParams {
 
 interface ProblemDetails {
     code?: string;
+    message?: string;
     detail?: string;
     title?: string;
 }
@@ -78,8 +79,9 @@ export async function login(params: LoginParams): Promise<void> {
     const problem = (await response.json().catch(() => null)) as ProblemDetails | null;
     const code = problem?.code;
     const message =
-        (code && ERROR_MESSAGES[code]) ||
+        problem?.message ||
         problem?.detail ||
+        (code && ERROR_MESSAGES[code]) ||
         problem?.title ||
         `登录失败 (${response.status})`;
     if (code === 'SESSION_CONFLICT') {

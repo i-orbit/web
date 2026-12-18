@@ -12,7 +12,7 @@ import {
 } from '@/components/form-field';
 import TenantOrdersModal from '@/pages/system/tenant-orders';
 import { moduleApi } from '@/services/module';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { tenantApi } from '@/services/tenant';
 import type { PageResult } from '@/types/common';
 import type { ModuleOption } from '@/types/menu';
@@ -71,7 +71,6 @@ export default function Tenants() {
     const [keywordInput, setKeywordInput] = useState('');
     const [statusInput, setStatusInput] = useState('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
 
     const [formOpen, setFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -92,11 +91,10 @@ export default function Tenants() {
 
     const load = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
             setPage(await tenantApi.pagination(query));
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -215,7 +213,7 @@ export default function Tenants() {
             setFormOpen(false);
             await load();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -230,7 +228,7 @@ export default function Tenants() {
             await tenantApi.updateStatus(tenant.id, tenant.status === 1 ? 0 : 1);
             await load();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
@@ -275,11 +273,6 @@ export default function Tenants() {
                 </form>
             </div>
 
-            {error && (
-                <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                    {error}
-                </div>
-            )}
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">

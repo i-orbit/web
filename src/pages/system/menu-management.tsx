@@ -12,7 +12,7 @@ import {
     buttonSecondaryClassName,
 } from '@/components/form-field';
 import { menuApi } from '@/services/menu';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { roleApi } from '@/services/role';
 import { useMenuStore } from '@/stores/menu';
 import type { MenuNode, MenuPayload, MenuScope, MenuTarget, MenuType } from '@/types/menu';
@@ -244,11 +244,9 @@ function MenuRows({
 export default function MenuManagement() {
     const { confirm, dialog } = useConfirmDialog();
     const [scope, setScope] = useState<MenuScope | null>(null);
-    const [scopeError, setScopeError] = useState('');
     const [tree, setTree] = useState<MenuNode[]>([]);
     const [allTree, setAllTree] = useState<MenuNode[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     const [keywordInput, setKeywordInput] = useState('');
     const [moduleInput, setModuleInput] = useState('');
@@ -292,7 +290,7 @@ export default function MenuManagement() {
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setScopeError(getErrorMessage(err));
+                    showRequestError(err);
                 }
             }
         })();
@@ -303,7 +301,6 @@ export default function MenuManagement() {
 
     const loadTree = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
             setTree(
                 await menuApi.tree({
@@ -312,7 +309,7 @@ export default function MenuManagement() {
                 }),
             );
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -426,7 +423,7 @@ export default function MenuManagement() {
             setFormOpen(false);
             await refreshAfterChange();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -440,7 +437,7 @@ export default function MenuManagement() {
             await menuApi.remove(node.id);
             await refreshAfterChange();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
@@ -449,7 +446,7 @@ export default function MenuManagement() {
             await menuApi.updateStatus(node.id, node.status === 1 ? 0 : 1);
             await refreshAfterChange();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
@@ -473,7 +470,7 @@ export default function MenuManagement() {
         try {
             setCheckedIds(new Set(await menuApi.roleMenuIds(id)));
         } catch (err) {
-            setRoleError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setRoleLoading(false);
         }
@@ -522,7 +519,7 @@ export default function MenuManagement() {
             setRoleMessage('保存成功');
             await useMenuStore.getState().load(true);
         } catch (err) {
-            setRoleError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setRoleSaving(false);
         }
@@ -573,11 +570,6 @@ export default function MenuManagement() {
                 </form>
             </div>
 
-            {(error || scopeError) && (
-                <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                    {error || scopeError}
-                </div>
-            )}
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">

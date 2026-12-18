@@ -7,7 +7,7 @@ import Modal from '@/components/modal';
 import { SystemFileImage } from '@/components/system-file-image';
 import RoleDataPermissionModal from '@/pages/system/role-data-permission-modal';
 import { menuApi } from '@/services/menu';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { roleApi } from '@/services/role';
 import { userApi } from '@/services/user';
 import { useConfirmDialog } from '@/components/confirm-dialog';
@@ -39,13 +39,11 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
     const [revision, setRevision] = useState(0);
     const [data, setData] = useState<PageResult<T>>();
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const pageSize = 20;
 
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        setError('');
         load({ pageNumber: page, pageSize, keywords: keywords || undefined, status })
             .then((result) => {
                 if (cancelled) return;
@@ -53,7 +51,7 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
                 if (page > lastPage) setPage(lastPage);
                 setData(result);
             })
-            .catch((err: unknown) => { if (!cancelled) setError(getErrorMessage(err)); })
+            .catch((err: unknown) => { if (!cancelled) showRequestError(err); })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [load, page, keywords, status, revision, refresh]);
@@ -94,7 +92,6 @@ function Directory<T extends DirectoryItem>({ load, columns, actions, searchable
                     </form>
                 </div>
             )}
-            {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
             <div className="orbit-panel">
                 {actions && <div className="orbit-toolbar">{actions}</div>}
                 <Table rowKey="id" columns={columns} dataSource={data?.elements ?? []} loading={loading}
@@ -119,7 +116,7 @@ function RoleMenuPermissions({ role, onClose }: {
     const [menus, setMenus] = useState<ReturnType<typeof toTreeData>>([]);
     const [selected, setSelected] = useState<string[]>();
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -129,19 +126,23 @@ function RoleMenuPermissions({ role, onClose }: {
                 setMenus(toTreeData(nodes));
                 setSelected(ids);
             })
-            .catch((err: unknown) => { if (!cancelled) setError(getErrorMessage(err)); });
+            .catch((err: unknown) => {
+                if (!cancelled) {
+                    setError(true);
+                    showRequestError(err);
+                }
+            });
         return () => { cancelled = true; };
     }, [role.id]);
 
     async function save() {
         if (!selected || saving) return;
         setSaving(true);
-        setError('');
         try {
             await menuApi.updateRoleMenus(role.id, selected);
             onClose();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -153,7 +154,6 @@ function RoleMenuPermissions({ role, onClose }: {
             checkedKeys={selected}
             onCheck={(keys) => setSelected((Array.isArray(keys) ? keys : keys.checked).map(String))} />}
         {!selected && !error && <p>加载菜单中…</p>}
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     </Modal>;
 }
 
@@ -188,7 +188,6 @@ function UserEditor({ user, roles, onClose, onSaved }: {
 }) {
     const [form] = Form.useForm<UserForm>();
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
     const initialValues: UserForm = user
         ? { ...user, email: user.email ?? '', phone: user.phone ?? '', status: user.status ?? undefined,
             roleIds: user.roles?.map((role) => role.id) ?? [] }
@@ -198,7 +197,6 @@ function UserEditor({ user, roles, onClose, onSaved }: {
     async function save(values: UserForm) {
         if (saving) return;
         setSaving(true);
-        setError('');
         try {
             await userApi.save({
                 id: user?.id, username: values.username.trim(), name: values.name.trim(),
@@ -208,7 +206,7 @@ function UserEditor({ user, roles, onClose, onSaved }: {
             });
             onSaved();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -245,7 +243,6 @@ function UserEditor({ user, roles, onClose, onSaved }: {
                     <Input.Password autoComplete="new-password" placeholder={user ? '留空保留原密码' : undefined} />
                 </Form.Item>
             </Form>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         </Modal>
     );
 }
@@ -275,7 +272,7 @@ export function UserManagement() {
         try {
             setDetail(await userApi.detail(id));
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -294,7 +291,7 @@ export function UserManagement() {
             }
             setEditor({ user, roles });
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -309,7 +306,7 @@ export function UserManagement() {
             await userApi.remove(user.id);
             setRefresh((value) => value + 1);
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -374,16 +371,18 @@ export function UserManagement() {
 function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => void; onSaved: () => void }) {
     const [form] = Form.useForm<SaveRole>();
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
     const [organizations, setOrganizations] = useState<OrganizationNode[]>();
-    const [organizationError, setOrganizationError] = useState('');
+    const [organizationError, setOrganizationError] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
         void organizationApi.tree().then(({ nodes }) => {
             if (!cancelled) setOrganizations(nodes.filter(({ manageable }) => manageable));
         }).catch((err: unknown) => {
-            if (!cancelled) setOrganizationError(getErrorMessage(err));
+            if (!cancelled) {
+                setOrganizationError(true);
+                showRequestError(err);
+            }
         });
         return () => { cancelled = true; };
     }, []);
@@ -392,13 +391,12 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
     async function save(values: SaveRole) {
         if (saving) return;
         setSaving(true);
-        setError('');
         try {
             await roleApi.save({ ...values, description: values.description ?? '',
                 organizationId: organizations ? values.organizationId ?? '' : undefined }, role?.id);
             onSaved();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -421,7 +419,7 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
                     rules={[{ required: true, pattern: /^[A-Za-z0-9_-]+$/, message: '请输入字母、数字、下划线或连字符' }]}>
                     <Input maxLength={64} />
                 </Form.Item>
-                <Form.Item name="organizationId" label="所属组织" extra={organizationError}>
+                <Form.Item name="organizationId" label="所属组织">
                     <Select allowClear showSearch optionFilterProp="label" placeholder="请选择所属组织"
                         loading={!organizations && !organizationError} disabled={!organizations || saving}
                         options={organizations?.map(({ id, name }) => ({ value: id, label: name }))
@@ -438,7 +436,6 @@ function RoleEditor({ role, onClose, onSaved }: { role?: Role; onClose: () => vo
                     <InputNumber min={0} max={2147483647} precision={0} />
                 </Form.Item>
             </Form>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
         </Modal>
     );
 }
@@ -450,19 +447,17 @@ export function RoleManagement() {
     const [editor, setEditor] = useState<{ role?: Role }>();
     const [refresh, setRefresh] = useState(0);
     const [removing, setRemoving] = useState(false);
-    const [error, setError] = useState('');
     const { confirm, dialog } = useConfirmDialog();
 
     /** Confirms deletion of the supplied role and refreshes the directory on success. */
     async function remove(role: Role) {
         if (!(await confirm('删除角色', `确认删除角色「${role.name}」？`))) return;
         setRemoving(true);
-        setError('');
         try {
             await roleApi.remove(role.id);
             setRefresh((value) => value + 1);
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setRemoving(false);
         }
@@ -489,7 +484,6 @@ export function RoleManagement() {
                         <Button type="link" danger disabled={removing} onClick={() => void remove(role)}>删除</Button>
                     </> },
             ]} />
-        {error && <p role="alert" className="m-2 text-sm text-red-600">{error}</p>}
         {menusRole && <RoleMenuPermissions role={menusRole} onClose={() => setMenusRole(undefined)} />}
         {dataRole && <RoleDataPermissionModal initialRoleId={dataRole.id} onClose={() => setDataRole(undefined)} />}
         {editor && <RoleEditor {...editor} onClose={() => setEditor(undefined)} onSaved={() => {

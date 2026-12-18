@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { message } from 'antd';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import AreaManagement from '@/pages/system/area-management';
 import { UserManagement } from '@/pages/system/basic-configuration-pages';
@@ -29,6 +31,26 @@ it('links areas across pages and shows the selected child and its organization',
     expect(detail.getByRole('heading', { name: '生产一区' })).toBeInTheDocument();
     expect(detail.getByText('东区工厂')).toBeInTheDocument();
     expect(detail.getByText('制造部')).toBeInTheDocument();
+});
+
+it('shows the backend message as a toast and keeps the area retry available', async () => {
+    const response = { data: { message: '区域查询失败', detail: 'Legacy detail' } } as AxiosResponse;
+    vi.spyOn(iamClient, 'get')
+        .mockRejectedValueOnce(new AxiosError('Request failed', undefined, undefined, undefined, response))
+        .mockResolvedValueOnce({ nodes: [] })
+        .mockResolvedValueOnce({ total: 0, elements: [] });
+
+    try {
+        render(<AreaManagement />);
+        const tree = within(screen.getByRole('region', { name: '区域树' }));
+        expect((await screen.findByText('区域查询失败')).closest('.ant-message-error')).toBeInTheDocument();
+        expect(tree.queryByText('区域查询失败')).toBeNull();
+
+        fireEvent.click(tree.getByRole('button', { name: /^重\s*试$/ }));
+        expect(await tree.findByText('暂无区域')).toBeInTheDocument();
+    } finally {
+        await act(async () => message.destroy());
+    }
 });
 
 it('shows directory employee numbers and extended profile fields in user details', async () => {

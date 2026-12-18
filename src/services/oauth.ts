@@ -290,9 +290,11 @@ async function exchangeCode(searchParams: URLSearchParams): Promise<void> {
     });
 
     if (!response.ok) {
-        const detail = await response.text().catch(() => '');
+        const problem = await response.json().catch(() => null) as
+            { message?: string; detail?: string; title?: string; error_description?: string; error?: string } | null;
         throw new Error(
-            `换取 access_token 失败 (${response.status})${detail ? `: ${detail}` : ''}`,
+            problem?.message || problem?.detail || problem?.error_description || problem?.title ||
+            problem?.error || `换取 access_token 失败 (${response.status})`,
         );
     }
 

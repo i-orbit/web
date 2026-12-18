@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, Select } from 'antd';
 import { Field } from '@/components/form-field';
 import Modal from '@/components/modal';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { roleApi } from '@/services/role';
 import type { Role, RoleDataPermissionOptions, RoleDataPermissions } from '@/types/role';
 
@@ -29,7 +29,6 @@ export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
     const [permissions, setPermissions] = useState<RoleDataPermissions>();
     const [loading, setLoading] = useState(Boolean(initialRoleId));
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
     const [message, setMessage] = useState('');
 
     useEffect(() => {
@@ -46,7 +45,7 @@ export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
                 }
                 if (!cancelled) setRoles(loaded.filter((role) => !isSharedTenantAdministrator(role)));
             } catch (err) {
-                if (!cancelled) setError(getErrorMessage(err));
+                if (!cancelled) showRequestError(err);
             } finally {
                 if (!cancelled) setRolesLoading(false);
             }
@@ -67,7 +66,7 @@ export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
                 setOptions(available);
             })
             .catch((err: unknown) => {
-                if (!cancelled) setError(getErrorMessage(err));
+                if (!cancelled) showRequestError(err);
             })
             .finally(() => {
                 if (!cancelled) setLoading(false);
@@ -82,21 +81,19 @@ export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
         setOptions(undefined);
         setPermissions(undefined);
         setLoading(true);
-        setError('');
         setMessage('');
     }
 
     async function save() {
         if (!roleId || !permissions || saving) return;
         setSaving(true);
-        setError('');
         setMessage('');
         try {
             const result = await roleApi.replaceDataPermissions(roleId, permissions);
             setPermissions(result);
             setMessage('数据权限已保存');
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -176,11 +173,6 @@ export default function RoleDataPermissionModal({ onClose, initialRoleId }: {
                             />
                         </Field>
                     </>
-                )}
-                {error && (
-                    <p role="alert" className="text-sm text-red-600">
-                        {error}
-                    </p>
                 )}
                 {message && (
                     <p role="status" className="text-sm text-emerald-600">

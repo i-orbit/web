@@ -12,7 +12,7 @@ import {
     type OrganizationNode,
     type OrganizationTree,
 } from '@/services/organization';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 
 const TYPES = [
     { value: 1, label: '集团' }, { value: 2, label: '公司' }, { value: 3, label: '工厂' },
@@ -66,18 +66,16 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
     const [saving, setSaving] = useState(false);
     const [uploadingCover, setUploadingCover] = useState(false);
     const cover = Form.useWatch('cover', form);
-    const [error, setError] = useState('');
 
     /** Saves the submitted organization fields and surfaces server validation errors. */
     async function save(fields: OrganizationFields) {
         if (saving || uploadingCover) return;
         setSaving(true);
-        setError('');
         try {
             onSaved(await organizationApi.save({ ...fields, parentId: organization?.parentId ?? parent?.id },
                 organization?.id));
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -128,7 +126,6 @@ function OrganizationEditor({ organization, parent, onClose, onSaved }: {
                 <Form.Item name="description" label="简介">
                     <Input.TextArea rows={4} maxLength={512} />
                 </Form.Item>
-                {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
                 <div className="flex justify-end gap-2">
                     <Button disabled={saving} onClick={onClose}>取消</Button>
                     <Button type="primary" htmlType="submit" loading={saving} disabled={uploadingCover}>保存</Button>
@@ -175,9 +172,8 @@ export default function OrganizationManagement() {
     const [detail, setDetail] = useState<OrganizationDetails>();
     const [editor, setEditor] = useState<{ organization?: OrganizationDetails; parent?: OrganizationNode }>();
     const [revision, setRevision] = useState(0);
-    const [treeError, setTreeError] = useState('');
-    const [detailError, setDetailError] = useState('');
-    const [actionError, setActionError] = useState('');
+    const [treeError, setTreeError] = useState(false);
+    const [detailError, setDetailError] = useState(false);
     const [loadingTree, setLoadingTree] = useState(true);
     const [loadingDetail, setLoadingDetail] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -186,7 +182,7 @@ export default function OrganizationManagement() {
     useEffect(() => {
         let cancelled = false;
         setLoadingTree(true);
-        setTreeError('');
+        setTreeError(false);
         void organizationApi.tree().then((result) => {
             if (cancelled) return;
             setTree(result);
@@ -197,14 +193,15 @@ export default function OrganizationManagement() {
             if (cancelled) return;
             setTree(undefined);
             setSelectedId(undefined);
-            setTreeError(getErrorMessage(err));
+            setTreeError(true);
+            showRequestError(err);
         }).finally(() => { if (!cancelled) setLoadingTree(false); });
         return () => { cancelled = true; };
     }, [revision]);
 
     useEffect(() => {
         setDetail(undefined);
-        setDetailError('');
+        setDetailError(false);
         const canLoad = Boolean(selectedId && tree?.nodes.some((node) => node.id === selectedId && node.manageable));
         setLoadingDetail(canLoad);
         if (!selectedId || !canLoad) return;
@@ -212,7 +209,10 @@ export default function OrganizationManagement() {
         void organizationApi.get(selectedId).then((result) => {
             if (!cancelled) setDetail(result);
         }).catch((err: unknown) => {
-            if (!cancelled) setDetailError(getErrorMessage(err));
+            if (!cancelled) {
+                setDetailError(true);
+                showRequestError(err);
+            }
         }).finally(() => { if (!cancelled) setLoadingDetail(false); });
         return () => { cancelled = true; };
     }, [selectedId, tree]);
@@ -229,13 +229,12 @@ export default function OrganizationManagement() {
     async function remove(target: OrganizationDetails) {
         if (removing || !(await confirm('删除组织', `确认删除组织「${target.name}」？`))) return;
         setRemoving(true);
-        setActionError('');
         try {
             await organizationApi.remove(target.id);
             setSelectedId(undefined);
             setRevision((value) => value + 1);
         } catch (err) {
-            setActionError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setRemoving(false);
         }
@@ -249,7 +248,6 @@ export default function OrganizationManagement() {
                 </div>
                 {treeError ? (
                     <div className="p-4">
-                        <p role="alert" className="mb-2 text-sm text-red-600">{treeError}</p>
                         <Button size="small" onClick={() => setRevision((value) => value + 1)}>重试</Button>
                     </div>
                 ) : <Spin spinning={loadingTree}>
@@ -261,7 +259,6 @@ export default function OrganizationManagement() {
                                 onSelect={([key]) => {
                                     const id = String(key);
                                     if (tree?.nodes.some((node) => node.id === id && node.manageable)) {
-                                        setActionError('');
                                         setSelectedId(id);
                                     }
                                 }} />
@@ -290,12 +287,9 @@ export default function OrganizationManagement() {
                 </div>
                 {editor ? <OrganizationEditor {...editor} onClose={() => setEditor(undefined)} onSaved={(saved) => {
                     setEditor(undefined);
-                    setActionError('');
                     setSelectedId(saved.id);
                     setRevision((value) => value + 1);
                 }} /> : <>
-                {actionError && <p role="alert" className="mx-4 text-sm text-red-600">{actionError}</p>}
-                {detailError && <p role="alert" className="m-4 text-sm text-red-600">{detailError}</p>}
                 {loadingTree || loadingDetail ? <div className="grid min-h-40 place-items-center"><Spin /></div>
                     : organization ? <OrganizationProfile organization={organization} parentName={parentName} />
                     : !detailError && <Empty className="py-4" description="暂无可查看的组织" />}

@@ -10,7 +10,7 @@ import {
     buttonSecondaryClassName,
 } from '@/components/form-field';
 import { dictionaryApi } from '@/services/dictionary';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { tenantApi } from '@/services/tenant';
 import type { TreeNode } from '@/types/common';
 import type { DictionaryCategory, DictionaryItem, DictionaryItemPayload } from '@/types/dictionary';
@@ -173,7 +173,6 @@ export default function DictionaryItems() {
     const [category, setCategory] = useState<DictionaryCategory | null>(null);
     const [tenants, setTenants] = useState<Tenant[]>([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<DictionaryItem | null>(null);
     const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
@@ -191,11 +190,10 @@ export default function DictionaryItems() {
             return;
         }
         setLoading(true);
-        setError('');
         try {
             setCategory(await dictionaryApi.category(code));
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -219,7 +217,7 @@ export default function DictionaryItems() {
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(getErrorMessage(err));
+                    showRequestError(err);
                 }
             }
         })();
@@ -307,7 +305,7 @@ export default function DictionaryItems() {
             setFormOpen(false);
             await loadCategory(selectedCode);
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -321,7 +319,7 @@ export default function DictionaryItems() {
             await dictionaryApi.removeItem(item.id);
             await loadCategory(selectedCode);
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         }
     }
 
@@ -379,11 +377,6 @@ export default function DictionaryItems() {
                 )}
             </div>
 
-            {error && (
-                <div className="my-2 rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                    {error}
-                </div>
-            )}
 
             <div className="orbit-panel">
                 <div className="orbit-toolbar">

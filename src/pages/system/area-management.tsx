@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Descriptions, Empty, Spin, Tree, type TreeDataNode } from 'antd';
 import { organizationApi } from '@/services/organization';
-import { getErrorMessage, iamClient } from '@/services/request';
+import { showRequestError, iamClient } from '@/services/request';
 import type { PageResult } from '@/types/common';
 
 const AREA_TYPES = {
@@ -52,7 +52,7 @@ export default function AreaManagement() {
     const [selectedId, setSelectedId] = useState<string>();
     const [revision, setRevision] = useState(0);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(false);
     const tree = useMemo(() => toAreaTree(areas), [areas]);
     const area = areas.find(({ id }) => id === (selectedId ?? tree[0]?.key));
     const parentName = areas.find(({ id }) => id === area?.parentId)?.name;
@@ -60,13 +60,16 @@ export default function AreaManagement() {
     useEffect(() => {
         let cancelled = false;
         setLoading(true);
-        setError('');
+        setError(false);
         void loadAreas().then((items) => {
             if (cancelled) return;
             setAreas(items);
             setSelectedId((current) => items.some(({ id }) => id === current) ? current : undefined);
         }).catch((err: unknown) => {
-            if (!cancelled) setError(getErrorMessage(err));
+            if (!cancelled) {
+                setError(true);
+                showRequestError(err);
+            }
         }).finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [revision]);
@@ -89,7 +92,6 @@ export default function AreaManagement() {
                 </div>
                 {error ? (
                     <div className="p-4">
-                        <p role="alert" className="mb-2 text-sm text-red-600">{error}</p>
                         <Button size="small" onClick={() => setRevision((value) => value + 1)}>重试</Button>
                     </div>
                 ) : <Spin spinning={loading}>

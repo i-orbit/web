@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Switch } from 'antd';
 import { Field, StatusBadge } from '@/components/form-field';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { userApi } from '@/services/user';
 import { useMenuStore } from '@/stores/menu';
 import { encryptPassword } from '@/utils/crypto';
@@ -45,7 +45,6 @@ export default function Account() {
     const scope = useMenuStore((state) => state.scope);
     const [user, setUser] = useState<AuthenticatedUser | null>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
 
     const [collapsedPreference, setCollapsedPreference] = useState(readCollapsedPreference);
 
@@ -67,7 +66,7 @@ export default function Account() {
             })
             .catch((err: unknown) => {
                 if (!cancelled) {
-                    setError(getErrorMessage(err));
+                    showRequestError(err);
                 }
             })
             .finally(() => {
@@ -120,7 +119,7 @@ export default function Account() {
             setConfirmPassword('');
             setPasswordMessage('密码修改成功，当前登录状态保持有效');
         } catch (err) {
-            setPasswordError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setPasswordSaving(false);
         }
@@ -150,11 +149,6 @@ export default function Account() {
                 </div>
 
                 <div className="p-5">
-                    {error && (
-                        <div className="mb-4 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                            {error}
-                        </div>
-                    )}
 
                     {activeTab === 'profile' && (
                         <div>

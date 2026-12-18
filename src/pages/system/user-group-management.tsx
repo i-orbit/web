@@ -3,7 +3,7 @@ import { Button, Input, Pagination, Select, Table } from 'antd';
 import ConfirmDialog from '@/components/confirm-dialog';
 import { Field } from '@/components/form-field';
 import Modal from '@/components/modal';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { userGroupApi, type SaveUserGroup, type UserGroup, type UserOption } from '@/services/user-group';
 
 const PAGE_SIZE = 20;
@@ -30,8 +30,6 @@ function GroupEditor({ group, onClose, onSaved }: {
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-    const [searchError, setSearchError] = useState('');
 
     useEffect(() => {
         let cancelled = false;
@@ -41,7 +39,7 @@ function GroupEditor({ group, onClose, onSaved }: {
                     if (!cancelled) setMatches(result.elements);
                 })
                 .catch((err: unknown) => {
-                    if (!cancelled) setSearchError(getErrorMessage(err));
+                    if (!cancelled) showRequestError(err);
                 })
                 .finally(() => {
                     if (!cancelled) setLoading(false);
@@ -59,7 +57,6 @@ function GroupEditor({ group, onClose, onSaved }: {
     function searchUsers(value: string) {
         if (value === search) return;
         setLoading(true);
-        setSearchError('');
         setSearch(value);
     }
 
@@ -86,12 +83,11 @@ function GroupEditor({ group, onClose, onSaved }: {
         event.preventDefault();
         if (saving || !form.name.trim()) return;
         setSaving(true);
-        setError('');
         try {
             await userGroupApi.save(form, group?.id);
             onSaved();
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -131,7 +127,6 @@ function GroupEditor({ group, onClose, onSaved }: {
                         onSearch={searchUsers} onChange={changeMembers} maxCount={500} disabled={saving}
                         placeholder="按姓名或用户名搜索" />
                 </Field>
-                {(error || searchError) && <p role="alert" className="text-sm text-red-600">{error || searchError}</p>}
             </form>
         </Modal>
     );
@@ -149,7 +144,6 @@ export default function UserGroupManagement() {
     const [selected, setSelected] = useState<UserGroup>();
     const [deleting, setDeleting] = useState<UserGroup>();
     const [removing, setRemoving] = useState(false);
-    const [error, setError] = useState('');
 
     useEffect(() => {
         let cancelled = false;
@@ -161,19 +155,18 @@ export default function UserGroupManagement() {
                 setTotal(result.total);
                 if (page > 1 && result.elements.length === 0) setPage(Math.max(1, Math.ceil(result.total / PAGE_SIZE)));
             })
-            .catch((err: unknown) => { if (!cancelled) setError(getErrorMessage(err)); })
+            .catch((err: unknown) => { if (!cancelled) showRequestError(err); })
             .finally(() => { if (!cancelled) setLoading(false); });
         return () => { cancelled = true; };
     }, [page, keywords, revision]);
 
     async function open(id: string) {
         setDetailLoading(id);
-        setError('');
         try {
             setSelected(await userGroupApi.get(id));
             setEditing(true);
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setDetailLoading(undefined);
         }
@@ -182,12 +175,11 @@ export default function UserGroupManagement() {
     async function remove() {
         if (!deleting || removing) return;
         setRemoving(true);
-        setError('');
         try {
             await userGroupApi.remove(deleting.id);
             setRevision((value) => value + 1);
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setDeleting(undefined);
             setRemoving(false);
@@ -218,7 +210,6 @@ export default function UserGroupManagement() {
                     </div>
                 </form>
             </div>
-            {error && <p role="alert" className="my-2 text-sm text-red-600">{error}</p>}
             <div className="orbit-panel">
                 <div className="orbit-toolbar">
                     <Button size="small" type="primary" disabled={Boolean(detailLoading)}

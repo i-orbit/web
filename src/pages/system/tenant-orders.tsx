@@ -8,7 +8,7 @@ import {
     buttonPrimaryClassName,
     buttonSecondaryClassName,
 } from '@/components/form-field';
-import { getErrorMessage } from '@/services/request';
+import { showRequestError } from '@/services/request';
 import { tenantApi } from '@/services/tenant';
 import { tenantOrderApi } from '@/services/tenant-order';
 import type { PageResult } from '@/types/common';
@@ -156,7 +156,6 @@ export default function TenantOrdersModal({
     const [page, setPage] = useState<PageResult<TenantOrder>>(EMPTY_PAGE);
     const [pageNumber, setPageNumber] = useState(1);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<OrderFormState>(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
@@ -177,7 +176,6 @@ export default function TenantOrdersModal({
             return;
         }
         setLoading(true);
-        setError('');
         try {
             setPage(
                 await tenantOrderApi.pagination({
@@ -187,7 +185,7 @@ export default function TenantOrdersModal({
                 }),
             );
         } catch (err) {
-            setError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setLoading(false);
         }
@@ -204,7 +202,6 @@ export default function TenantOrdersModal({
             setView('list');
             setPageNumber(1);
             setPage(EMPTY_PAGE);
-            setError('');
             setFormError('');
         }
     }, [open, tenantId]);
@@ -345,7 +342,7 @@ export default function TenantOrdersModal({
             await load();
             onChanged();
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            showRequestError(err);
         } finally {
             setSaving(false);
         }
@@ -407,11 +404,6 @@ export default function TenantOrdersModal({
         >
             {view === 'list' ? (
                 <div className="space-y-3">
-                    {error && (
-                        <div className="rounded-[3px] border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">
-                            {error}
-                        </div>
-                    )}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
