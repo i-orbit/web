@@ -40,6 +40,7 @@ const PAGE_TITLES: Array<[string, string]> = [
     ['/system/menus', '菜单管理'],
     ['/system/organizations', '组织管理'],
     ['/system/areas', '区域位置管理'],
+    ['/system/positions', '岗位管理'],
     ['/system/users', '用户管理'],
     ['/system/user-groups', '用户组管理'],
     ['/system/roles', '角色权限'],

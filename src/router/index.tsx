@@ -12,6 +12,7 @@ import StandardMenuManagement from '@/pages/system/standard-menu-management';
 import Tenants from '@/pages/system/tenants';
 import UserGroupManagement from '@/pages/system/user-group-management';
 import AreaManagement from '@/pages/system/area-management';
+import PositionManagement from '@/pages/system/position-management';
 import { RoleManagement, UserManagement } from '@/pages/system/basic-configuration-pages';
 import AuthGuard from '@/router/auth-guard';
 
@@ -54,6 +55,10 @@ export const router = createBrowserRouter([
                     {
                         path: 'system/areas',
                         element: <AreaManagement />,
+                    },
+                    {
+                        path: 'system/positions',
+                        element: <PositionManagement />,
                     },
                     {
                         path: 'system/users',
