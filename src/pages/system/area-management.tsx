@@ -1,5 +1,7 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
+import { HierarchyNode } from './hierarchy-node';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Descriptions, Empty, Spin, Tree, type TreeDataNode } from 'antd';
+import { Button, Form, Input, Modal, Select, Descriptions, Empty, Spin, Tree, type TreeDataNode } from 'antd';
 import { organizationApi } from '@/services/organization';
 import { showRequestError, iamClient } from '@/services/request';
 import type { PageResult } from '@/types/common';
@@ -13,6 +15,7 @@ const AREA_TYPES = {
 
 interface Area {
     id: string;
+    tenantId: string;
     parentId: string | null;
     organizationId: string | null;
     type: keyof typeof AREA_TYPES | null;
@@ -53,6 +56,11 @@ export default function AreaManagement() {
     const [revision, setRevision] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const { confirm, dialog } = useConfirmDialog();
+    const [editor, setEditor] = useState<{ target?: Area; parent?: Area }>();
+    const [saving, setSaving] = useState(false);
+    const [form] = Form.useForm<Omit<Area, 'id'>>();
+    const byId = useMemo(() => new Map(areas.map(item => [item.id, item])), [areas]);
     const tree = useMemo(() => toAreaTree(areas), [areas]);
     const area = areas.find(({ id }) => id === (selectedId ?? tree[0]?.key));
     const parentName = areas.find(({ id }) => id === area?.parentId)?.name;
@@ -84,11 +92,30 @@ export default function AreaManagement() {
         return () => { cancelled = true; };
     }, []);
 
+    /** Runs the supplied area request and refreshes the tree, selecting the saved area if available. */
+    async function mutate(request: () => Promise<Area | void>): Promise<void> {
+        setSaving(true);
+        try {
+            const saved = await request();
+            if (saved) setSelectedId(saved.id);
+            setEditor(undefined);
+            setRevision(value => value + 1);
+        } catch (err) {
+            showRequestError(err);
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    const target = editor?.target;
+    const parent = editor?.parent ?? (target?.parentId ? byId.get(target.parentId) : undefined);
     return (
         <div className="orbit-page orbit-hierarchy-page">
             <section className="orbit-panel min-w-0" aria-label="区域树">
                 <div className="orbit-toolbar">
                     <h2 className="font-semibold text-slate-800">区域树</h2>
+                    <Button type="primary" size="small" disabled={loading || error || saving}
+                        onClick={() => setEditor({})}>新建根区域</Button>
                 </div>
                 {error ? (
                     <div className="p-4">
@@ -98,6 +125,17 @@ export default function AreaManagement() {
                     <div className="min-h-24 overflow-x-auto px-3 pb-4">
                         {tree.length > 0 ? (
                             <Tree key={revision} treeData={tree} showLine blockNode defaultExpandAll
+                                titleRender={({ key }) => {
+                                    const item = byId.get(String(key))!;
+                                    return <HierarchyNode label={item.name} disabled={saving || loading}
+                                        onCreate={() => setEditor({ parent: item })}
+                                        onEdit={() => setEditor({ target: item })}
+                                        onRemove={async () => {
+                                            if (await confirm('删除区域', '确认删除区域「' + item.name + '」？')) {
+                                                await mutate(() => iamClient.delete<void>('/api/areas/' + encodeURIComponent(item.id)));
+                                            }
+                                        }} />;
+                                }}
                                 selectedKeys={area ? [area.id] : []}
                                 onSelect={([key]) => { if (key !== undefined) setSelectedId(String(key)); }} />
                         ) : !loading && <Empty description="暂无区域" />}
@@ -122,6 +160,34 @@ export default function AreaManagement() {
                         ]} />
                     </div> : !error && <Empty className="py-4" description="暂无可查看的区域" />}
             </section>
+            {dialog}
+            <Modal open={!!editor} destroyOnHidden confirmLoading={saving} onCancel={() => setEditor(undefined)}
+                title={target ? '编辑区域' : parent ? '新建下级区域' : '新建根区域'} onOk={() => form.submit()}>
+                <Form form={form} layout="vertical" preserve={false} initialValues={target ?? { organizationId: parent?.organizationId }}
+                    onFinish={fields => {
+                        const payload = { ...fields, tenantId: target?.tenantId ?? parent?.tenantId,
+                            parentId: target ? target.parentId : parent?.id ?? null, organizationId: fields.organizationId ?? null };
+                        void mutate(() => target
+                            ? iamClient.put<Area>('/api/areas/' + encodeURIComponent(target.id), payload)
+                            : iamClient.post<Area>('/api/areas', payload));
+                    }}>
+                    <Form.Item label="上级区域"><Input disabled value={parent?.name ?? target?.parentId ?? '—'} /></Form.Item>
+                    <Form.Item label="区域名称" name="name" rules={[{ required: true, whitespace: true }]}>
+                        <Input maxLength={64} />
+                    </Form.Item>
+                    <Form.Item label="区域编码" name="code" rules={[{ required: true, whitespace: true }]}>
+                        <Input maxLength={64} />
+                    </Form.Item>
+                    <Form.Item label="区域类型" name="type" rules={[{ required: true }]}>
+                        <Select options={Object.entries(AREA_TYPES).map(([value, label]) => ({ value, label }))} />
+                    </Form.Item>
+                    <Form.Item label="所属组织" name="organizationId">
+                        <Select allowClear options={Array.from(organizationNames, ([value, label]) => ({ value, label }))} />
+                    </Form.Item>
+                    <Form.Item label="地址" name="address"><Input maxLength={512} /></Form.Item>
+                    <Form.Item label="描述" name="description"><Input.TextArea rows={3} maxLength={512} /></Form.Item>
+                </Form>
+            </Modal>
         </div>
     );
 }

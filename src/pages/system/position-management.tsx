@@ -1,5 +1,7 @@
+import { useConfirmDialog } from '@/components/confirm-dialog';
+import { HierarchyNode } from './hierarchy-node';
 import { useEffect, useState } from 'react';
-import { Button, Descriptions, Empty, Form, Input, Modal, Popconfirm, Select, Space, Spin, Table, Tree, type TreeDataNode } from 'antd';
+import { Button, Descriptions, Empty, Form, Input, Modal, Popconfirm, Select, Spin, Table, Tree, type TreeDataNode } from 'antd';
 import { organizationApi, type OrganizationNode } from '@/services/organization';
 import { iamClient, showRequestError } from '@/services/request';
 import { userApi } from '@/services/user';
@@ -121,6 +123,8 @@ export default function PositionManagement() {
         { title: '用户名', dataIndex: 'username' },
     ];
     const retry = <Button onClick={() => refresh(value => value + 1)}>重试</Button>;
+    const { confirm, dialog: confirmation } = useConfirmDialog();
+    const byId = new Map(positions.map(item => [item.id, item]));
     const editing = dialog === 'edit';
 
     return <div className="orbit-page orbit-hierarchy-page">
@@ -133,20 +137,26 @@ export default function PositionManagement() {
             <div className="min-h-24 overflow-x-auto px-3 pb-4">
                 {failed ? retry : loading ? <Spin /> : nodes.length ?
                     <Tree showLine blockNode defaultExpandAll treeData={hierarchy(nodes, positions)}
+                        titleRender={({ key, title }) => {
+                            const item = byId.get(String(key));
+                            return item ? <HierarchyNode label={String(title)} disabled={saving}
+                                onEdit={() => { select(item.id); setDialog('edit'); }}
+                                removeReason={item.memberCount ? '请先移除岗位人员' : undefined}
+                                onRemove={async () => {
+                                    if (await confirm('删除岗位', '确认删除岗位「' + item.name + '」？')) {
+                                        await mutate(() => iamClient.delete(path + '/' + item.id));
+                                    }
+                                }} />
+                                : <HierarchyNode label={String(title)} createLabel="新建岗位" disabled={saving}
+                                    onCreate={() => { select(String(key)); setDialog('create'); }} />;
+                        }}
                         selectedKeys={[selected]} onSelect={([key]) => { if (key !== undefined) select(String(key)); }} />
                     : <Empty description="暂无组织" />}
             </div>
         </section>
         <section className="orbit-panel min-w-0" aria-label="岗位详情">
             <div className="orbit-toolbar">
-                <h2 className="font-semibold text-slate-800">岗位基本信息</h2>
-                {position && !loading && !failed && <Space>
-                    <Button size="small" disabled={saving} onClick={() => setDialog('edit')}>编辑</Button>
-                    <Popconfirm title="确认删除该岗位？" onConfirm={() => mutate(() => iamClient.delete(path + '/' + selected))}>
-                        <Button size="small" danger disabled={saving || position.memberCount > 0}
-                            title={position.memberCount ? '请先移除岗位人员' : undefined}>删除</Button>
-                    </Popconfirm>
-                </Space>}
+                <h2 className="font-semibold text-slate-800">{position?.name ?? '岗位详情'}</h2>
             </div>
             {loading ? <div className="grid min-h-40 place-items-center"><Spin /></div> : failed ? null : position ?
                 <div className="p-4">
@@ -175,6 +185,7 @@ export default function PositionManagement() {
                             </Popconfirm> }]} />}
                 </div> : <Empty className="py-4" description={organization ? '请选择岗位或在当前组织新建岗位' : '暂无岗位'} />}
         </section>
+        {confirmation}
         <Modal open={editing || dialog === 'create'} title={editing ? '编辑岗位' : '新建岗位'} destroyOnHidden
             onCancel={() => setDialog(undefined)} confirmLoading={saving} onOk={() => form.submit()}>
             <Form form={form} layout="vertical" preserve={false} initialValues={editing ? position : { organizationId }}

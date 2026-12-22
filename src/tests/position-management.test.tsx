@@ -38,3 +38,18 @@ it('preselects the organization when creating its first position', async () => {
     await screen.findByRole('dialog');
     expect(screen.getAllByText('制造部')).toHaveLength(2);
 });
+
+it('edits the clicked position and protects positions with members from deletion', async () => {
+    vi.spyOn(iamClient, 'get')
+        .mockResolvedValueOnce({ nodes: [{ id: 'org', name: '制造部' }] })
+        .mockResolvedValueOnce([
+            { id: 'a', organizationId: 'org', name: '主管', code: 'A', memberCount: 1 },
+            { id: 'b', organizationId: 'org', name: '技师', code: 'B', memberCount: 0 },
+        ])
+        .mockResolvedValue([]);
+    render(<PositionManagement />);
+    await screen.findByText('技师 (0)');
+    expect(screen.getAllByRole('button', { name: '删除' })[0]).toBeDisabled();
+    fireEvent.click(screen.getAllByRole('button', { name: '编辑' })[1]);
+    expect(await screen.findByDisplayValue('技师')).toBeInTheDocument();
+});

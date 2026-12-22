@@ -90,3 +90,19 @@ describe('OrganizationManagement', () => {
     });
 
 });
+
+it('loads the clicked organization before opening its editor', async () => {
+    vi.mocked(organizationApi.tree).mockResolvedValue({ canCreate: true, nodes: [
+        { id: 'a', parentId: null, name: '总部', manageable: true },
+        { id: 'b', parentId: 'a', name: '分部', manageable: true },
+    ] });
+    vi.mocked(organizationApi.get).mockImplementation(async id => ({
+        id, name: id === 'a' ? '总部' : '分部', code: id, type: 2, status: 1, showOrder: 0,
+    }));
+    render(<OrganizationManagement />);
+    const tree = within(screen.getByRole('region', { name: '组织树' }));
+    await screen.findByRole('heading', { name: '总部' });
+    expect(tree.getByRole('button', { name: '新建根组织' })).toBeEnabled();
+    fireEvent.click(tree.getAllByRole('button', { name: '编辑' })[1]);
+    expect(await screen.findByLabelText('组织名称')).toHaveValue('分部');
+});

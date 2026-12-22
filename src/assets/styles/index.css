@@ -423,3 +423,12 @@ body {
     min-width: 80px;
     min-height: 32px;
 }
+
+.orbit-hierarchy-page .ant-tree-node-content-wrapper {
+    min-width: 120px;
+}
+
+.orbit-hierarchy-page .ant-tree-title {
+    display: block;
+    width: 100%;
+}

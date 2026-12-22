@@ -73,3 +73,15 @@ it('shows directory employee numbers and extended profile fields in user details
     expect(detail.getByText('制造部')).toBeInTheDocument();
     expect(detail.getByText('负责一号生产线')).toBeInTheDocument();
 });
+
+it('opens child creation for the clicked area without changing the selected detail', async () => {
+    vi.spyOn(iamClient, 'get')
+        .mockResolvedValueOnce({ total: 2, elements: [{ id: 'a', name: '东区' }, { id: 'b', name: '西区' }] })
+        .mockResolvedValueOnce({ nodes: [] });
+    render(<AreaManagement />);
+    const tree = within(screen.getByRole('region', { name: '区域树' }));
+    await tree.findByText('西区');
+    fireEvent.click(tree.getAllByRole('button', { name: '新建下级' })[1]);
+    expect(within(await screen.findByRole('dialog')).getByDisplayValue('西区')).toBeDisabled();
+    expect(screen.getByRole('heading', { name: '东区' })).toBeInTheDocument();
+});

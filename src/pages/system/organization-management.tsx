@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { HierarchyNode } from './hierarchy-node';
+import { useEffect, useRef, useMemo, useState } from 'react';
 import { ApartmentOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Empty, Form, Input, InputNumber, Select, Spin, Tag, Tree } from 'antd';
 import type { TreeDataNode } from 'antd';
@@ -32,7 +33,7 @@ function toTreeData(nodes: OrganizationNode[]): TreeDataNode[] {
                 {node.name} <LockOutlined aria-label="无管理权限" />
             </span>
         ),
-        selectable: node.manageable,
+        selectable: node.manageable ? undefined : false,
         children: [] as TreeDataNode[],
     }]));
     const roots: TreeDataNode[] = [];
@@ -176,6 +177,7 @@ export default function OrganizationManagement() {
     const [detailError, setDetailError] = useState(false);
     const [loadingTree, setLoadingTree] = useState(true);
     const [loadingDetail, setLoadingDetail] = useState(false);
+    const pendingEdit = useRef<string | undefined>(undefined);
     const [removing, setRemoving] = useState(false);
     const { confirm, dialog } = useConfirmDialog();
 
@@ -207,18 +209,22 @@ export default function OrganizationManagement() {
         if (!selectedId || !canLoad) return;
         let cancelled = false;
         void organizationApi.get(selectedId).then((result) => {
-            if (!cancelled) setDetail(result);
+            if (!cancelled) {
+                setDetail(result);
+                if (pendingEdit.current === result.id) setEditor({ organization: result });
+            }
         }).catch((err: unknown) => {
             if (!cancelled) {
                 setDetailError(true);
                 showRequestError(err);
             }
-        }).finally(() => { if (!cancelled) setLoadingDetail(false); });
+        }).finally(() => { if (!cancelled) { setLoadingDetail(false); pendingEdit.current = undefined; } });
         return () => { cancelled = true; };
     }, [selectedId, tree]);
 
     const treeData = useMemo(() => tree ? toTreeData(tree.nodes) : [], [tree]);
-    const selection = tree?.nodes.find((node) => node.id === selectedId && node.manageable);
+    const byId = useMemo(() => new Map(tree?.nodes.map(node => [node.id, node])), [tree]);
+    const selection = selectedId ? byId.get(selectedId) : undefined;
     const organization = selection && detail?.id === selection.id ? detail : undefined;
     const parentName = tree?.nodes.find((node) => node.id === organization?.parentId)?.name;
     const detailTitle = editor
@@ -226,12 +232,12 @@ export default function OrganizationManagement() {
         : organization?.name ?? '组织详情';
 
     /** Confirms removal of the supplied organization and reloads the tree when it succeeds. */
-    async function remove(target: OrganizationDetails) {
+    async function remove(target: OrganizationNode) {
         if (removing || !(await confirm('删除组织', `确认删除组织「${target.name}」？`))) return;
         setRemoving(true);
         try {
             await organizationApi.remove(target.id);
-            setSelectedId(undefined);
+            setSelectedId(current => current === target.id ? undefined : current);
             setRevision((value) => value + 1);
         } catch (err) {
             showRequestError(err);
@@ -245,6 +251,8 @@ export default function OrganizationManagement() {
             <section className="orbit-panel min-w-0" aria-label="组织树">
                 <div className="orbit-toolbar">
                     <h2 className="font-semibold text-slate-800">组织树</h2>
+                    {tree?.canCreate && <Button size="small" type="primary" disabled={!!editor || removing || loadingDetail}
+                        onClick={() => setEditor({})}>新建根组织</Button>}
                 </div>
                 {treeError ? (
                     <div className="p-4">
@@ -254,11 +262,29 @@ export default function OrganizationManagement() {
                     <div className="min-h-24 overflow-x-auto px-3 pb-4">
                         {treeData.length > 0 ? (
                             <Tree key={revision} treeData={treeData} showLine blockNode defaultExpandAll
-                                selectable={!editor && !removing}
+                                selectable={!editor && !removing && !loadingDetail}
+                                titleRender={({ key, title }) => {
+                                    const node = byId.get(String(key));
+                                    if (!node?.manageable) return <>{typeof title !== 'function' && title}</>;
+                                    return <HierarchyNode label={node.name} disabled={!!editor || removing || loadingDetail}
+                                        onCreate={tree?.canCreate ? () => {
+                                            setSelectedId(node.id);
+                                            setEditor({ parent: node });
+                                        } : undefined}
+                                        onEdit={() => {
+                                            if (organization?.id === node.id) setEditor({ organization });
+                                            else {
+                                                pendingEdit.current = node.id;
+                                                setSelectedId(node.id);
+                                                if (selectedId === node.id) setRevision(value => value + 1);
+                                            }
+                                        }}
+                                        onRemove={tree?.canCreate ? () => void remove(node) : undefined} />;
+                                }}
                                 selectedKeys={selectedId ? [selectedId] : []}
                                 onSelect={([key]) => {
                                     const id = String(key);
-                                    if (tree?.nodes.some((node) => node.id === id && node.manageable)) {
+                                    if (byId.get(id)?.manageable) {
                                         setSelectedId(id);
                                     }
                                 }} />
@@ -272,18 +298,6 @@ export default function OrganizationManagement() {
                         <h2 className="break-words font-semibold text-slate-800">{detailTitle}</h2>
                         {!editor && organization?.status === 0 && <Tag>已禁用</Tag>}
                     </div>
-                    {!editor && <div className="flex flex-wrap gap-2">
-                        {tree?.canCreate && <Button size="small" type="primary" disabled={removing}
-                            onClick={() => setEditor({})}>新建根组织</Button>}
-                        {organization && <>
-                            {tree?.canCreate && <Button size="small" disabled={removing}
-                                onClick={() => setEditor({ parent: selection })}>新建下级</Button>}
-                            <Button size="small" disabled={removing}
-                                onClick={() => setEditor({ organization })}>编辑</Button>
-                            {tree?.canCreate && <Button size="small" danger loading={removing}
-                                onClick={() => void remove(organization)}>删除</Button>}
-                        </>}
-                    </div>}
                 </div>
                 {editor ? <OrganizationEditor {...editor} onClose={() => setEditor(undefined)} onSaved={(saved) => {
                     setEditor(undefined);
