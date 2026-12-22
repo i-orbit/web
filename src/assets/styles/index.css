@@ -425,7 +425,7 @@ body {
 }
 
 .orbit-hierarchy-page .ant-tree {
-    --ant-tree-title-height: 34px;
+    --ant-tree-title-height: 28px;
 }
 
 .orbit-hierarchy-page .ant-tree .ant-tree-treenode {
@@ -444,17 +444,16 @@ body {
 }
 
 .orbit-tree-label {
-    position: relative;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 .orbit-tree-actions {
-    position: absolute;
-    inset: 0 0 0 auto;
     display: flex;
-    align-items: center;
-    background: var(--color-primary-50);
-    border-radius: 4px;
+    flex: none;
+    width: 0;
+    overflow: hidden;
     opacity: 0;
     pointer-events: none;
 }
@@ -465,12 +464,16 @@ body {
 
 .ant-tree-treenode:hover .orbit-tree-actions,
 .orbit-tree-actions:has(:focus-visible) {
+    width: auto;
+    overflow: visible;
     opacity: 1;
     pointer-events: auto;
 }
 
 @media (hover: none) {
     .ant-tree-treenode-selected .orbit-tree-actions {
+        width: auto;
+        overflow: visible;
         opacity: 1;
         pointer-events: auto;
     }
