@@ -76,9 +76,11 @@ describe('OrganizationManagement', () => {
         });
 
         render(<OrganizationManagement />);
-        fireEvent.click(await screen.findByRole('button', { name: /^编\s*辑$/ }));
+        const detail = within(screen.getByRole('region', { name: '组织详情' }));
+        await detail.findByText(organization.code);
+        fireEvent.click(screen.getByRole('button', { name: /^编\s*辑$/ }));
         const file = new File(['abc'], 'bird.png', { type: 'image/png' });
-        fireEvent.change(screen.getByLabelText('鸟瞰图'), { target: { files: [file] } });
+        fireEvent.change(await detail.findByLabelText('鸟瞰图'), { target: { files: [file] } });
 
         expect(await screen.findByAltText('鸟瞰图预览')).toHaveAttribute('src', 'blob:preview');
         expect(uploadSystemFile).toHaveBeenCalledWith(file, {}, expect.any(AbortSignal), expect.any(Function));
@@ -86,6 +88,7 @@ describe('OrganizationManagement', () => {
         await waitFor(() => expect(organizationApi.save).toHaveBeenCalledWith(
             expect.objectContaining({ cover: fileId }), 'plant',
         ));
+        await detail.findByText(organization.code);
         expect(fetchSystemFile).toHaveBeenCalledWith(fileId, expect.any(AbortSignal));
     });
 
@@ -101,7 +104,7 @@ it('loads the clicked organization before opening its editor', async () => {
     }));
     render(<OrganizationManagement />);
     const tree = within(screen.getByRole('region', { name: '组织树' }));
-    await screen.findByRole('heading', { name: '总部' });
+    await within(screen.getByRole('region', { name: '组织详情' })).findByText('a');
     expect(tree.getByRole('button', { name: '新建根组织' })).toBeEnabled();
     fireEvent.click(tree.getAllByRole('button', { name: '编辑' })[1]);
     expect(await screen.findByLabelText('组织名称')).toHaveValue('分部');
