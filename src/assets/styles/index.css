@@ -424,11 +424,54 @@ body {
     min-height: 32px;
 }
 
+.orbit-hierarchy-page .ant-tree {
+    --ant-tree-title-height: 34px;
+}
+
+.orbit-hierarchy-page .ant-tree .ant-tree-treenode {
+    line-height: var(--ant-tree-title-height);
+}
+
 .orbit-hierarchy-page .ant-tree-node-content-wrapper {
-    min-width: 120px;
+    width: 0;
+    min-width: 144px;
 }
 
 .orbit-hierarchy-page .ant-tree-title {
     display: block;
     width: 100%;
+    min-width: 0;
+}
+
+.orbit-tree-label {
+    position: relative;
+    display: block;
+}
+
+.orbit-tree-actions {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: flex;
+    align-items: center;
+    background: var(--color-primary-50);
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.orbit-tree-actions .ant-btn {
+    padding-inline: 5px;
+}
+
+.ant-tree-treenode:hover .orbit-tree-actions,
+.orbit-tree-actions:has(:focus-visible) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .ant-tree-treenode-selected .orbit-tree-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
 }

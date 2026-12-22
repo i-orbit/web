@@ -1,4 +1,3 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
 interface NodeProps {
@@ -13,16 +12,16 @@ interface NodeProps {
 
 /** Returns a tree label with optional actions that operate independently of tree selection. */
 export function HierarchyNode({ label, disabled, createLabel = '新建下级', onCreate, onEdit, onRemove, removeReason }: NodeProps) {
-    return <span className="flex items-center gap-1">
-        <span className="min-w-0 flex-1 break-all">{label}</span>
-        <span className="flex shrink-0" onClick={event => event.stopPropagation()}
+    return <span className="orbit-tree-label">
+        <span className="block truncate" title={label}>{label}</span>
+        <span className="orbit-tree-actions" onClick={event => event.stopPropagation()}
             onDoubleClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-            {onCreate && <Button type="text" size="small" icon={<PlusOutlined />} disabled={disabled}
-                title={createLabel} aria-label={createLabel} onClick={onCreate} />}
-            {onEdit && <Button type="text" size="small" icon={<EditOutlined />} disabled={disabled}
-                title="编辑" aria-label="编辑" onClick={onEdit} />}
-            {onRemove && <Button type="text" size="small" danger icon={<DeleteOutlined />} disabled={disabled || !!removeReason}
-                title={removeReason ?? '删除'} aria-label="删除" onClick={onRemove} />}
+            {onCreate && <Button type="link" size="small" autoInsertSpace={false} disabled={disabled}
+                title={createLabel} aria-label={createLabel} onClick={onCreate}>新建</Button>}
+            {onRemove && <Button type="link" size="small" autoInsertSpace={false} danger disabled={disabled || !!removeReason}
+                title={removeReason ?? '删除'} aria-label="删除" onClick={onRemove}>删除</Button>}
+            {onEdit && <Button type="link" size="small" autoInsertSpace={false} disabled={disabled}
+                aria-label="编辑" onClick={onEdit}>编辑</Button>}
         </span>
     </span>;
 }
