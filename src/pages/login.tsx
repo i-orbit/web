@@ -5,7 +5,8 @@ import CaptchaModal from '@/components/captcha-modal';
 import ConfirmDialog from '@/components/confirm-dialog';
 import OrbitWordmark from '@/components/orbit-wordmark';
 import type { CaptchaAnswer } from '@/components/slider-captcha';
-import { login, SessionConflictError } from '@/services/auth';
+import PasswordSetup from '@/components/password-setup';
+import { login, PasswordChangeRequiredError, SessionConflictError } from '@/services/auth';
 import {
     beginAuthorization,
     consumeAuthNotice,
@@ -23,6 +24,7 @@ interface FormErrors {
 interface LoginCredentials {
     username: string;
     password: string;
+    newPassword?: string;
 }
 
 interface PendingLogin extends LoginCredentials {
@@ -61,6 +63,7 @@ function resolveAuthNotice(): AuthNoticeReason | null {
 export default function Login() {
     const navigate = useNavigate();
 
+    const [setup, setSetup] = useState<PendingLogin>();
     const [loginName, setLoginName] = useState('');
     const [password, setPassword] = useState('');
     const [captchaAnswer, setCaptchaAnswer] = useState<CaptchaAnswer | null>(null);
@@ -131,6 +134,10 @@ export default function Login() {
         forcedReplacement: boolean,
         credentials: LoginCredentials,
     ) {
+        if (error instanceof PasswordChangeRequiredError) {
+            setSetup({ username: credentials.username, password: credentials.password, captcha: answer });
+            return;
+        }
         if (error instanceof SessionConflictError) {
             if (forcedReplacement) {
                 showRequestError(error);
@@ -154,8 +161,7 @@ export default function Login() {
         setLoading(true);
         try {
             await login({
-                username: credentials.username,
-                password: credentials.password,
+                ...credentials,
                 captchaId: answer.id,
                 captchaX: answer.x,
                 forcedReplacement,
@@ -184,6 +190,7 @@ export default function Login() {
         void performLogin(pending.captcha, true, {
             username: pending.username,
             password: pending.password,
+            newPassword: pending.newPassword,
         });
     }
 
@@ -480,6 +487,14 @@ export default function Login() {
                     <span>{serverError}</span>
                 </div>
             )}
+            {setup && <PasswordSetup account={setup.username} current={setup.password} busy={loading}
+                onClose={() => { setSetup(undefined); setPassword(''); }}
+                onSave={(newPassword) => {
+                    setSetup(undefined);
+                    void performLogin(setup.captcha, false, {
+                        username: setup.username, password: setup.password, newPassword,
+                    });
+                }} />}
             <CaptchaModal
                 open={captchaOpen}
                 onClose={closeCaptcha}

@@ -27,6 +27,7 @@ export interface AuthenticatedUser {
 
 export interface ManagedUser extends UserProfile {
     managed?: boolean;
+    passwordChangeRequired?: boolean;
     id: string;
     username: string;
     name: string;

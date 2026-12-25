@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CaptchaAnswer } from '@/components/slider-captcha';
 import Login from '@/pages/login';
-import { login } from '@/services/auth';
+import { login, PasswordChangeRequiredError } from '@/services/auth';
 import { beginAuthorization } from '@/services/oauth';
 
 vi.mock('@/components/slider-captcha', () => ({
@@ -38,6 +38,19 @@ function renderLogin() {
 describe('登录滑块验证', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    it('requires a new password before starting authorization', async () => {
+        vi.mocked(login).mockRejectedValueOnce(new PasswordChangeRequiredError());
+        renderLogin();
+        fireEvent.click(screen.getByRole('button', { name: '登 录' }));
+        fireEvent.click(screen.getByRole('button', { name: '完成滑块' }));
+        fireEvent.change(await screen.findByPlaceholderText('至少 8 位，最多 72 字节'), { target: { value: 'changed123' } });
+        fireEvent.change(screen.getByPlaceholderText('请再次输入密码'), { target: { value: 'changed123' } });
+        expect(beginAuthorization).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText('保存并登录'));
+        await waitFor(() => expect(beginAuthorization).toHaveBeenCalledOnce());
+        expect(login).toHaveBeenLastCalledWith(expect.objectContaining({ password: 'password', newPassword: 'changed123' }));
     });
 
     it('点击登录后，完成滑块即提交登录', async () => {

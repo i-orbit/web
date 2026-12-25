@@ -18,6 +18,10 @@ export const userApi = {
 
     get: (id: string) => iamClient.get<UserProfile>(`/api/users/${id}`),
 
+    /** Returns the server-generated temporary password for the managed account ID. */
+    resetPassword: (id: string) =>
+        iamClient.put<{ temporaryPassword: string }>(`/api/users/passwords/${encodeURIComponent(id)}/reset`),
+
     updatePassword: (payload: { oldPassword: string; newPassword: string }) =>
         iamClient.put<AffectedResult>('/api/users/passwords/current', payload),
 };

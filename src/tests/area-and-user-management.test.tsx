@@ -1,6 +1,6 @@
 import { message } from 'antd';
 import { AxiosError, type AxiosResponse } from 'axios';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import AreaManagement from '@/pages/system/area-management';
 import { UserManagement } from '@/pages/system/basic-configuration-pages';
@@ -84,4 +84,20 @@ it('opens child creation for the clicked area without changing the selected deta
     fireEvent.click(tree.getAllByRole('button', { name: '新建下级' })[1]);
     expect(within(await screen.findByRole('dialog')).getByDisplayValue('西区')).toBeDisabled();
     expect(screen.getByRole('heading', { name: '东区' })).toBeInTheDocument();
+});
+
+it('requests a generated password by ID and clears it when dismissed', async () => {
+    const user = { id: 'user-1', username: 'operator', name: 'Jo', email: null, phone: null, status: 1 };
+    vi.spyOn(userApi, 'pagination').mockResolvedValue({ pageNumber: 1, pageSize: 20, total: 1, elements: [user] });
+    const reset = vi.spyOn(userApi, 'resetPassword').mockResolvedValue({ temporaryPassword: 'generated-value' });
+    render(<UserManagement />);
+    fireEvent.click(await screen.findByText('重置密码'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(reset).not.toHaveBeenCalled();
+    expect(dialog.queryByRole('textbox')).toBeNull();
+    fireEvent.click(dialog.getByRole('button', { name: /确\s*定/ }));
+    expect(await screen.findByText('generated-value')).toBeInTheDocument();
+    expect(reset).toHaveBeenCalledExactlyOnceWith(user.id);
+    fireEvent.click(screen.getByText('我已保存'));
+    await waitFor(() => expect(screen.queryByText('generated-value')).toBeNull());
 });

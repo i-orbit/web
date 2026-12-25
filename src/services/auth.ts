@@ -4,6 +4,7 @@ import { encryptPassword } from '@/utils/crypto';
 export interface LoginParams {
     username: string;
     password: string;
+    newPassword?: string;
     captchaId: string;
     captchaX: number;
     forcedReplacement?: boolean;
@@ -32,9 +33,9 @@ const ERROR_MESSAGES: Record<string, string> = {
     AUTHENTICATION_SERVICE_UNAVAILABLE: '认证服务暂时不可用',
 };
 
-/**
- * 账号已在其他地方登录，需要用户确认是否强制替换。
- */
+/** Signals that the server verified the temporary password and requires a replacement. */
+export class PasswordChangeRequiredError extends Error {}
+
 export class SessionConflictError extends Error {
     constructor(message: string) {
         super(message);
@@ -65,6 +66,7 @@ export async function login(params: LoginParams): Promise<void> {
         body: JSON.stringify({
             username: params.username,
             password: encryptPassword(params.password),
+            newPassword: params.newPassword ? encryptPassword(params.newPassword) : undefined,
             platform: 'WEB',
             forcedReplacement: Boolean(params.forcedReplacement),
             captchaId: params.captchaId,
@@ -84,6 +86,7 @@ export async function login(params: LoginParams): Promise<void> {
         (code && ERROR_MESSAGES[code]) ||
         problem?.title ||
         `登录失败 (${response.status})`;
+    if (code === 'CREDENTIALS_EXPIRED') throw new PasswordChangeRequiredError(message);
     if (code === 'SESSION_CONFLICT') {
         throw new SessionConflictError(message);
     }

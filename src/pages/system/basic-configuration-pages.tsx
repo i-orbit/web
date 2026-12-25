@@ -1,7 +1,7 @@
 import { organizationApi, type OrganizationNode } from '@/services/organization';
 import { isSharedTenantAdministrator } from '@/types/role';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Descriptions, Form, Input, InputNumber, Select, Table, Tag, Tree } from 'antd';
+import { Typography, Button, Descriptions, Form, Input, InputNumber, Select, Table, Tag, Tree } from 'antd';
 import type { TableColumnsType } from 'antd';
 import Modal from '@/components/modal';
 import { SystemFileImage } from '@/components/system-file-image';
@@ -238,10 +238,10 @@ function UserEditor({ user, roles, onClose, onSaved }: {
                 <Form.Item name="roleIds" label="角色">
                     <Select mode="multiple" options={roles.map(({ id, name, code }) => ({ value: id, label: `${name}（${code}）` }))} />
                 </Form.Item>
-                <Form.Item name="password" label={user ? '重置密码' : '初始密码'}
-                    rules={[{ required: !user, min: 8 }]}>
-                    <Input.Password autoComplete="new-password" placeholder={user ? '留空保留原密码' : undefined} />
-                </Form.Item>
+                {!user && <Form.Item name="password" label="初始密码" extra="首次登录时必须修改密码"
+                    rules={[{ required: true, min: 8, whitespace: true }]}>
+                    <Input.Password autoComplete="new-password" />
+                </Form.Item>}
             </Form>
         </Modal>
     );
@@ -259,10 +259,26 @@ function formatUserDate(value?: string | null): string {
 export function UserManagement() {
     const [editor, setEditor] = useState<{ user?: ManagedUser; roles: Role[] }>();
     const [detail, setDetail] = useState<ManagedUser>();
+    const [reset, setReset] = useState<{ username: string; temporaryPassword: string }>();
     const [loading, setLoading] = useState(false);
     const [refresh, setRefresh] = useState(0);
     const [error, setError] = useState('');
     const { confirm, dialog } = useConfirmDialog();
+
+    /** Confirms the selected account and displays its generated password until dismissal. */
+    async function resetPassword(user: ManagedUser) {
+        if (loading || !(await confirm('重置密码', `确认重置「${user.username}」的密码？原密码将立即失效，系统会生成新的临时密码。`))) return;
+        setLoading(true);
+        try {
+            const { temporaryPassword } = await userApi.resetPassword(user.id);
+            setReset({ username: user.username, temporaryPassword });
+            setRefresh((value) => value + 1);
+        } catch (err) {
+            showRequestError(err);
+        } finally {
+            setLoading(false);
+        }
+    }
 
     /** Loads the supplied account and displays its current profile and role assignments. */
     async function openDetail(id: string) {
@@ -318,7 +334,7 @@ export function UserManagement() {
             actions={<Button size="small" type="primary" loading={loading} onClick={() => void openEditor()}>新建用户</Button>}
             columns={[
                 { title: '姓名', dataIndex: 'name' },
-                { title: '用户名', dataIndex: 'username' },
+                { title: '用户名', render: (_, user) => <>{user.username} {user.passwordChangeRequired && <Tag color="gold">未初始化</Tag>}</> },
                 { title: '员工编号', render: (_, user) => user.employeeNumber || '—' },
                 { title: '邮箱', dataIndex: 'email' },
                 { title: '手机号', dataIndex: 'phone' },
@@ -326,6 +342,7 @@ export function UserManagement() {
                 { title: '操作', render: (_, user) => <>
                     <Button type="link" disabled={loading} onClick={() => void openDetail(user.id)}>详情</Button>
                     <Button type="link" disabled={loading} onClick={() => void openEditor(user.id)}>编辑</Button>
+                    <Button type="link" disabled={loading || user.managed === false} onClick={() => void resetPassword(user)}>重置密码</Button>
                     <Button type="link" danger disabled={loading} onClick={() => void remove(user)}>删除</Button>
                 </> },
             ]} />
@@ -359,6 +376,14 @@ export function UserManagement() {
                 ]} />
             </Modal>
         )}
+        {reset && <Modal open width="sm" title="密码已重置" onClose={() => setReset(undefined)}
+            description={`请将临时密码告知「${reset.username}」，用户下次登录时必须修改密码。`}
+            footer={<Button type="primary" onClick={() => setReset(undefined)}>我已保存</Button>}>
+            <p className="mb-2 text-sm text-gray-600">临时密码仅显示一次，关闭后无法再次查看。</p>
+            <div className="rounded-lg bg-slate-50 p-3 break-all">
+                <Typography.Text copyable className="font-mono">{reset.temporaryPassword}</Typography.Text>
+            </div>
+        </Modal>}
         {editor && <UserEditor {...editor} onClose={() => setEditor(undefined)} onSaved={() => {
             setEditor(undefined);
             setRefresh((value) => value + 1);
