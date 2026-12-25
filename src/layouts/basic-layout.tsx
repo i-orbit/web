@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     BankOutlined,
+    BellOutlined,
     DownOutlined,
     IdcardOutlined,
     LockOutlined,
@@ -12,6 +13,7 @@ import {
 } from '@ant-design/icons';
 import {
     Avatar,
+    Badge,
     Breadcrumb,
     Dropdown,
     Layout,
@@ -21,6 +23,7 @@ import {
     type BreadcrumbProps,
     type MenuProps,
 } from 'antd';
+import { inboxApi, INBOX_CHANGED } from '@/services/inbox';
 import MenuIcon from '@/components/menu-icon';
 import OrbitWordmark from '@/components/orbit-wordmark';
 import { logout } from '@/services/auth';
@@ -47,6 +50,7 @@ const PAGE_TITLES: Array<[string, string]> = [
     ['/system/tenants', '租户管理'],
     ['/system/dictionaries/categories', '数据字典类型管理'],
     ['/system/dictionaries', '数据字典管理'],
+    ['/inbox', '消息中心'],
     ['/account', '个人中心'],
     ['/', '工作台'],
 ];
@@ -376,6 +380,29 @@ export default function BasicLayout() {
         navigate(`/account?tab=${key}`);
     }
 
+    const [unread, setUnread] = useState(0);
+    useEffect(() => {
+        if (!user?.id) return;
+        let version = 0;
+        /** Refreshes the header badge without allowing older responses to overwrite it. */
+        function refreshUnread() {
+            const request = ++version;
+            void inboxApi.count().then((count) => {
+                if (request === version) setUnread(count);
+            }).catch(() => {
+                if (request === version) setUnread(0);
+            });
+        }
+        refreshUnread();
+        window.addEventListener(INBOX_CHANGED, refreshUnread);
+        window.addEventListener('focus', refreshUnread);
+        return () => {
+            version++;
+            window.removeEventListener(INBOX_CHANGED, refreshUnread);
+            window.removeEventListener('focus', refreshUnread);
+        };
+    }, [user?.id]);
+
     const userInitial = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
     return (
@@ -493,6 +520,13 @@ export default function BasicLayout() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                        <Link to="/inbox" title="消息中心" aria-label={unread ? `消息中心，${unread} 条未读` : '消息中心'}
+                            className="orbit-header-control gap-2 px-3">
+                            <Badge count={unread} size="small" offset={[3, -1]}>
+                                <BellOutlined style={{ fontSize: 18 }} />
+                            </Badge>
+                            <span className="hidden md:inline">消息中心</span>
+                        </Link>
                         <Dropdown
                             trigger={['click']}
                             placement="bottomRight"

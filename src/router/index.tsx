@@ -1,5 +1,6 @@
 import OrganizationManagement from '@/pages/system/organization-management';
 import { createBrowserRouter } from 'react-router-dom';
+import Inbox from '@/pages/inbox';
 import Account from '@/pages/account';
 import BasicLayout from '@/layouts/basic-layout';
 import Dashboard from '@/pages/dashboard';
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
                     {
                         index: true,
                         element: <Dashboard />,
+                    },
+                    {
+                        path: 'inbox',
+                        element: <Inbox />,
                     },
                     {
                         path: 'account',

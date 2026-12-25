@@ -148,6 +148,8 @@ const coreBaseUrl = import.meta.env.VITE_CORE_BASE_URL || '/core';
 
 export const iamClient = createClient(iamBaseUrl);
 
+export const messageClient = createClient(import.meta.env.VITE_MESSAGE_BASE_URL || '/message');
+
 export const coreClient = createClient(coreBaseUrl);
 
 export const apiClient = createClient(import.meta.env.VITE_API_BASE_URL || '/api');
