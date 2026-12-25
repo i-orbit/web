@@ -40,8 +40,15 @@ it('marks a message when opened and allows restoring unread state', async () => 
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByText('First message')).toBeInTheDocument();
     expect(mark).toHaveBeenCalledWith(['1'], 'READ');
-    fireEvent.click(await dialog.findByText('标为未读'));
-    await waitFor(() => expect(mark).toHaveBeenLastCalledWith(['1'], 'UNREAD'));
+    // Ant Design can update the label before its internal loading state accepts clicks.
+    const restore = await dialog.findByRole('button', { name: /标为未读/ });
+    await waitFor(() => {
+        expect(restore).toBeEnabled();
+        expect(restore).not.toHaveClass('ant-btn-loading');
+    });
+    fireEvent.click(restore);
+    expect(mark).toHaveBeenNthCalledWith(2, ['1'], 'UNREAD');
+    await dialog.findByRole('button', { name: /标为已读/ });
 });
 
 it('marks the selected page in one request and clears selection when filtering', async () => {
