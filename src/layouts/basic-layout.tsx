@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     BankOutlined,
     BellOutlined,
+    CheckSquareOutlined,
     DownOutlined,
     IdcardOutlined,
     LockOutlined,
@@ -23,6 +24,7 @@ import {
     type BreadcrumbProps,
     type MenuProps,
 } from 'antd';
+import { tasksApi, TASKS_CHANGED } from '@/services/tasks';
 import { inboxApi, INBOX_CHANGED } from '@/services/inbox';
 import MenuIcon from '@/components/menu-icon';
 import OrbitWordmark from '@/components/orbit-wordmark';
@@ -50,6 +52,7 @@ const PAGE_TITLES: Array<[string, string]> = [
     ['/system/tenants', '租户管理'],
     ['/system/dictionaries/categories', '数据字典类型管理'],
     ['/system/dictionaries', '数据字典管理'],
+    ['/tasks', '任务中心'],
     ['/inbox', '消息中心'],
     ['/account', '个人中心'],
     ['/', '工作台'],
@@ -380,28 +383,8 @@ export default function BasicLayout() {
         navigate(`/account?tab=${key}`);
     }
 
-    const [unread, setUnread] = useState(0);
-    useEffect(() => {
-        if (!user?.id) return;
-        let version = 0;
-        /** Refreshes the header badge without allowing older responses to overwrite it. */
-        function refreshUnread() {
-            const request = ++version;
-            void inboxApi.count().then((count) => {
-                if (request === version) setUnread(count);
-            }).catch(() => {
-                if (request === version) setUnread(0);
-            });
-        }
-        refreshUnread();
-        window.addEventListener(INBOX_CHANGED, refreshUnread);
-        window.addEventListener('focus', refreshUnread);
-        return () => {
-            version++;
-            window.removeEventListener(INBOX_CHANGED, refreshUnread);
-            window.removeEventListener('focus', refreshUnread);
-        };
-    }, [user?.id]);
+    const unread = useBadgeCount(user?.id, INBOX_CHANGED, inboxApi.count);
+    const pending = useBadgeCount(user?.tenantId ? user.id : undefined, TASKS_CHANGED, tasksApi.count);
 
     const userInitial = (user?.name || user?.username || 'U').slice(0, 1).toUpperCase();
 
@@ -520,6 +503,13 @@ export default function BasicLayout() {
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
+                        {user?.tenantId && <Link to="/tasks" title="任务中心" aria-label={pending ? `任务中心，${pending} 项待办` : '任务中心'}
+                            className="orbit-header-control gap-2 px-3">
+                            <Badge count={pending} size="small" offset={[3, -1]}>
+                                <CheckSquareOutlined style={{ fontSize: 18 }} />
+                            </Badge>
+                            <span className="hidden md:inline">任务中心</span>
+                        </Link>}
                         <Link to="/inbox" title="消息中心" aria-label={unread ? `消息中心，${unread} 条未读` : '消息中心'}
                             className="orbit-header-control gap-2 px-3">
                             <Badge count={unread} size="small" offset={[3, -1]}>
@@ -571,4 +561,32 @@ export default function BasicLayout() {
             </Layout>
         </Layout>
     );
+}
+
+/** Returns the user's badge count, refreshed on focus and the supplied change event. */
+function useBadgeCount(userId: string | undefined, event: string, load: () => Promise<number>) {
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+        if (!userId) return;
+        let version = 0;
+        /** Refreshes the header badge without allowing older responses to overwrite it. */
+        function refreshCount() {
+            const request = ++version;
+            void load().then((count) => {
+                if (request === version) setCount(count);
+            }).catch(() => {
+                if (request === version) setCount(0);
+            });
+        }
+        refreshCount();
+        window.addEventListener(event, refreshCount);
+        window.addEventListener('focus', refreshCount);
+        return () => {
+            version++;
+            window.removeEventListener(event, refreshCount);
+            window.removeEventListener('focus', refreshCount);
+        };
+    }, [userId, event, load]);
+
+    return count;
 }
