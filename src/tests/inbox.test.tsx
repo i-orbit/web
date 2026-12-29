@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import dayjs from 'dayjs';
 import { afterEach, expect, it, vi } from 'vitest';
-import Inbox, { dateBounds } from '@/pages/inbox';
+import Inbox from '@/pages/inbox';
+import { dateBounds } from '@/utils/date-period';
 import { inboxApi, type InboxMessage } from '@/services/inbox';
 
 afterEach(() => {
@@ -22,16 +23,13 @@ function renderInbox() {
     return mark;
 }
 
-it('uses local calendar boundaries, including the final custom day', () => {
+it('uses local calendar boundaries for the four date presets', () => {
     const now = dayjs('2026-03-01T14:00:00');
     const before = dayjs('2026-03-02').toISOString();
-    expect(dateBounds('today', null, now)).toEqual({ start: dayjs('2026-03-01').toISOString(), before });
-    expect(dateBounds('yesterday', null, now)).toEqual({
-        start: dayjs('2026-02-28').toISOString(), before: dayjs('2026-03-01').toISOString(),
-    });
-    expect(dateBounds('days', null, now)).toEqual({ start: dayjs('2026-02-27').toISOString(), before });
-    expect(dateBounds('months', null, now)).toEqual({ start: dayjs('2025-12-01').toISOString(), before });
-    expect(dateBounds('custom', [dayjs('2026-02-10'), now])).toEqual({ start: dayjs('2026-02-10').toISOString(), before });
+    expect(dateBounds('today', now)).toEqual({ start: dayjs('2026-03-01').toISOString(), before });
+    expect(dateBounds('days', now)).toEqual({ start: dayjs('2026-02-27').toISOString(), before });
+    expect(dateBounds('months', now)).toEqual({ start: dayjs('2025-12-01').toISOString(), before });
+    expect(dateBounds('month', now)).toEqual({ start: dayjs('2026-02-01').toISOString(), before });
 });
 
 it('marks a message when opened and allows restoring unread state', async () => {

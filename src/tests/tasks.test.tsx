@@ -16,7 +16,7 @@ const task: Task = {
 
 /** Renders the supplied assignment with a destination and returns the change spy. */
 function renderTasks(item: Task) {
-    vi.spyOn(tasksApi, 'list').mockResolvedValue({ pageNumber: 1, pageSize: 12, total: 1, elements: [item] });
+    vi.spyOn(tasksApi, 'list').mockResolvedValue({ pageNumber: 1, pageSize: 10, total: 1, elements: [item] });
     const change = vi.spyOn(tasksApi, 'change').mockResolvedValue({ affected: 1 });
     render(<MemoryRouter><Routes>
         <Route path="/" element={<Tasks />} />
@@ -47,11 +47,11 @@ it('starts business tasks before navigation without exposing manual completion',
 it('combines status, priority and creation date filters', async () => {
     renderTasks(task);
     await screen.findByText('Review');
-    for (const name of ['处理中', '紧急', '今天']) {
+    for (const name of ['处理中', '紧急', '近一月']) {
         fireEvent.click(screen.getByRole('radio', { name }));
     }
     await waitFor(() => expect(tasksApi.list).toHaveBeenLastCalledWith(expect.objectContaining({
-        pageNumber: 1, priority: 'URGENT', status: 'IN_PROGRESS', start: expect.any(String), before: expect.any(String),
+        pageNumber: 1, pageSize: 10, priority: 'URGENT', status: 'IN_PROGRESS', start: expect.any(String), before: expect.any(String),
     })));
 });
 

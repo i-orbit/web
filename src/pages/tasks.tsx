@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, DatePicker, Empty, Input, Pagination, Segmented, Spin, Tag, message } from 'antd';
+import { Button, Empty, Input, Pagination, Segmented, Spin, Tag, message } from 'antd';
 import { ArrowRightOutlined, ClockCircleOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import Modal from '@/components/modal';
 import { tasksApi, TASKS_CHANGED, type Priority, type Task, type TaskStatus } from '@/services/tasks';
 import { showRequestError } from '@/services/request';
-import { dateBounds, periods, type Period, type Range } from '@/utils/date-period';
+import { dateBounds, periods, type Period } from '@/utils/date-period';
 
 const groupLabels = { ALL: '组内全员处理', ANY: '组内一人处理' };
 
@@ -15,8 +15,10 @@ const statuses: { value: TaskStatus; label: string }[] = [
     { value: 'COMPLETED', label: '已完成' }, { value: 'CANCELLED', label: '已取消' },
 ];
 const priorities = {
-    URGENT: { label: '紧急', color: 'red' }, HIGH: { label: '高', color: 'orange' },
-    NORMAL: { label: '普通', color: 'blue' }, LOW: { label: '低', color: 'default' },
+    URGENT: { label: '紧急', color: 'bg-rose-50 text-rose-700' },
+    HIGH: { label: '高', color: 'bg-orange-50 text-orange-700' },
+    NORMAL: { label: '普通', color: 'bg-blue-50 text-blue-700' },
+    LOW: { label: '低', color: 'bg-slate-100 text-slate-600' },
 };
 const priorityOptions: { value: Priority | ''; label: string }[] = [{ value: '', label: '全部优先级' },
     ...Object.entries(priorities).map(([value, item]) => ({ value: value as Priority, label: item.label }))];
@@ -26,11 +28,10 @@ export default function Tasks() {
     const navigate = useNavigate();
     const [status, setStatus] = useState<TaskStatus>('PENDING');
     const [priority, setPriority] = useState<Priority | ''>('');
-    const [period, setPeriod] = useState<Period>('all');
-    const [range, setRange] = useState<Range | null>(null);
+    const [period, setPeriod] = useState<Period>('today');
     const [keyword, setKeyword] = useState('');
     const [page, setPage] = useState(1);
-    const [size, setSize] = useState(12);
+    const [size, setSize] = useState(10);
     const [total, setTotal] = useState(0);
     const [rows, setRows] = useState<Task[]>([]);
     const [detail, setDetail] = useState<Task>();
@@ -59,7 +60,7 @@ export default function Tasks() {
         setFailed(false);
         void tasksApi.list({
             pageNumber: page, pageSize: size, status, keyword: keyword || undefined,
-            priority: priority || undefined, ...dateBounds(period, range),
+            priority: priority || undefined, ...dateBounds(period),
         }).then((result) => {
             if (!active) return;
             const last = Math.max(1, Math.ceil(result.total / size));
@@ -79,7 +80,7 @@ export default function Tasks() {
             if (active) setLoading(false);
         });
         return () => { active = false; };
-    }, [status, priority, period, range, keyword, size, page, revision]);
+    }, [status, priority, period, keyword, size, page, revision]);
 
     /** Reloads the current page and the independent pending count. */
     function refresh() {
@@ -125,27 +126,28 @@ export default function Tasks() {
     }
 
     /** Returns eligible controls for the supplied assignment, including manual completion only when permitted. */
-    function actions(task: Task) {
+    function actions(task: Task, compact = false) {
         const pending = task.status === 'PENDING';
         if (!pending && task.status !== 'IN_PROGRESS') return null;
         if (task.claimedByOther) return <Tag color="processing">其他成员处理中</Tag>;
+        const buttonSize = compact ? 'small' : 'middle';
         const shared = task.groupMode === 'ANY';
         const path = task.url && /^\/(?!\/)/.test(task.url) && !/[\\\r\n\t]/.test(task.url) ? task.url : undefined;
-        return <div className="flex flex-wrap justify-end gap-2">
-            {task.claimedByMe && <Button disabled={busy} onClick={() => change(task, 'release')}>释放任务</Button>}
-            {task.completionMode === 'MANUAL' && !(pending && shared) && <Button disabled={busy} type={path || pending ? 'default' : 'primary'}
+        return <div className="flex flex-wrap justify-end gap-1.5">
+            {task.claimedByMe && <Button size={buttonSize} disabled={busy} onClick={() => change(task, 'release')}>释放任务</Button>}
+            {task.completionMode === 'MANUAL' && !(pending && shared) && <Button size={buttonSize} disabled={busy} type={path || pending ? 'default' : 'primary'}
                 onClick={() => change(task, 'complete')}>标记完成</Button>}
-            {(path || (pending && !task.url)) && <Button type="primary" disabled={busy}
+            {(path || (pending && !task.url)) && <Button size={buttonSize} type="primary" disabled={busy}
                 onClick={() => {
                     if (pending) void change(task, 'start', path);
                     else if (path) void resume(task, path);
                 }}>
-                {pending && shared ? '领取并处理' : path ? '去处理' : '开始处理'}<ArrowRightOutlined />
+                {pending && shared ? '领取并处理' : path ? '去处理' : '开始处理'}{!compact && <ArrowRightOutlined />}
             </Button>}
         </div>;
     }
 
-    return <section className="orbit-page" aria-label="任务中心">
+    return <section className="orbit-page @container" aria-label="任务中心">
         <div className="orbit-panel">
             <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
                 <h1 className="mr-auto text-base font-semibold text-slate-800">任务中心</h1>
@@ -159,45 +161,47 @@ export default function Tasks() {
                 <Segmented<Priority | ''> aria-label="任务优先级" value={priority} options={priorityOptions}
                     onChange={value => { setPriority(value); setPage(1); }} />
                 <Segmented<Period> aria-label="创建日期" value={period} options={periods}
-                    className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-3"
+                    className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-4"
                     onChange={value => { setPeriod(value); setPage(1); }} />
-                {period === 'custom' && <DatePicker.RangePicker value={range} placeholder={['开始日期', '结束日期']}
-                    onChange={dates => { setRange(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null); setPage(1); }} />}
             </div>
         </div>
         {loading ? <div className="p-12 text-center"><Spin /></div> : failed
             ? <Empty className="py-12" description="任务加载失败"><Button onClick={refresh}>重新加载</Button></Empty>
             : !rows.length ? <Empty className="py-12" description="暂无符合条件的任务" />
-            : <ul className="my-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            : <ul className="my-1 grid grid-cols-1 gap-2.5 @min-[440px]:grid-cols-2 @min-[660px]:grid-cols-3 @min-[880px]:grid-cols-4 @min-[1100px]:grid-cols-5">
                 {rows.map(task => {
                     const priority = priorities[task.priority];
                     const overdue = task.dueAt && dayjs(task.dueAt).valueOf() < now
                         && (task.status === 'PENDING' || task.status === 'IN_PROGRESS');
-                    return <li key={task.id} className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white transition-shadow hover:shadow-md">
-                        <button type="button" className="flex flex-1 cursor-pointer flex-col gap-3 p-5 text-left"
+                    const controls = actions(task, true);
+                    return <li key={task.id} className="group flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white transition hover:border-blue-300 hover:shadow-sm focus-within:border-blue-400">
+                        <button type="button" className="flex w-full flex-1 cursor-pointer flex-col gap-2 p-3 text-left"
                             onClick={() => setDetail(task)}>
-                            <span className="flex w-full items-center justify-between gap-2">
-                                <Tag color={priority.color}>{priority.label}</Tag>
-                                {task.groupMode && <span className="shrink-0 text-xs text-slate-600">{groupLabels[task.groupMode]}</span>}
+                            <span className="flex w-full items-center gap-2">
+                                <span className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${priority.color}`}>
+                                    <span className="size-1.5 rounded-full bg-current" />{priority.label}
+                                </span>
                                 <span className="ml-auto truncate text-xs text-slate-500">{task.businessType}</span>
                             </span>
-                            <span className="line-clamp-2 break-all text-base font-semibold text-slate-900">{task.title}</span>
-                            <span className="mb-2 line-clamp-2 min-h-10 break-all text-sm leading-5 text-slate-500">{task.description || '暂无描述'}</span>
-                            <span className="mt-auto max-w-full truncate text-xs text-slate-500"><UserOutlined /> 发起人 · {task.initiatorId || '系统'}</span>
-                            <span className={overdue ? 'text-xs text-red-600' : 'text-xs text-slate-500'}>
-                                <ClockCircleOutlined /> {overdue ? '已逾期' : '截止时间'} · {task.dueAt ? dayjs(task.dueAt).format('YYYY-MM-DD HH:mm') : '不限'}
+                            <span className="line-clamp-2 break-all text-sm font-semibold leading-5 text-slate-900 group-hover:text-blue-700">{task.title}</span>
+                            <span className="line-clamp-2 min-h-9 break-all text-xs leading-[18px] text-slate-500">{task.description || '暂无描述'}</span>
+                            <span className="mt-auto flex w-full items-center gap-2 text-xs text-slate-500">
+                                <span className="truncate"><UserOutlined /> {task.initiatorId || '系统'}</span>
+                                {task.groupMode && <span className="ml-auto shrink-0">{groupLabels[task.groupMode]}</span>}
+                            </span>
+                            <span className={overdue ? 'text-xs font-medium text-red-600' : 'text-xs text-slate-500'}>
+                                <ClockCircleOutlined /> {overdue ? '已逾期' : '截止'} · {task.dueAt ? dayjs(task.dueAt).format('YYYY-MM-DD HH:mm') : '不限'}
                             </span>
                         </button>
-                        <div className="mx-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-3">
-                            <Button type="link" style={{ paddingInline: 0 }} onClick={() => setDetail(task)}>查看详情</Button>
-                            {actions(task)}
+                        <div className="mx-3 flex min-h-10 items-center justify-end border-t border-slate-100 py-2">
+                            {controls ?? <Button size="small" type="link" onClick={() => setDetail(task)}>查看详情<ArrowRightOutlined /></Button>}
                         </div>
                     </li>;
                 })}
             </ul>}
         {!failed && total > 0 && <div className="orbit-panel">
             <div className="mx-5 my-4"><Pagination align="end" responsive current={page} pageSize={size} total={total}
-                showSizeChanger pageSizeOptions={[12, 24, 48, 96]} showTotal={count => `共 ${count} 项`}
+                showSizeChanger pageSizeOptions={[10, 15, 20, 30, 50]} showTotal={count => `共 ${count} 项`}
                 onChange={(next, limit) => { setPage(limit === size ? next : 1); setSize(limit); }} /></div>
         </div>}
         {detail && <Modal open title={detail.title} description={detail.businessType} onClose={() => setDetail(undefined)}

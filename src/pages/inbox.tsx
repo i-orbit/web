@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Button, Checkbox, DatePicker, Empty, Pagination, Segmented, Spin } from 'antd';
+import { Button, Checkbox, Empty, Pagination, Segmented, Spin } from 'antd';
 import { MailOutlined, MailFilled, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import Modal from '@/components/modal';
 import { inboxApi, INBOX_CHANGED, type InboxMessage, type ReadStatus } from '@/services/inbox';
 import { showRequestError } from '@/services/request';
-import { dateBounds, periods, type Period, type Range } from '@/utils/date-period';
+import { dateBounds, periods, type Period } from '@/utils/date-period';
 import { formatDateTime } from '@/utils/format';
-
-export { dateBounds };
 
 /** Renders the signed-in user's system messages, reading controls and date filters. */
 export default function Inbox() {
-    const [period, setPeriod] = useState<Period>('all');
-    const [range, setRange] = useState<Range | null>(null);
+    const [period, setPeriod] = useState<Period>('today');
     const [status, setStatus] = useState<ReadStatus | 'ALL'>('ALL');
     const [page, setPage] = useState(1);
     const [size, setSize] = useState(10);
@@ -33,7 +30,7 @@ export default function Inbox() {
         setLoading(true);
         void inboxApi.list({
             pageNumber: page, pageSize: size, readingStatuses: status === 'ALL' ? undefined : status,
-            ...dateBounds(period, range),
+            ...dateBounds(period),
         }).then((result) => {
             if (!active) return;
             const last = Math.max(1, Math.ceil(result.total / size));
@@ -49,7 +46,7 @@ export default function Inbox() {
             if (active) setLoading(false);
         });
         return () => { active = false; };
-    }, [page, size, period, range, status, revision]);
+    }, [page, size, period, status, revision]);
 
     /** Refreshes the filtered page and the independent unread badge. */
     function refresh() {
@@ -89,13 +86,8 @@ export default function Inbox() {
                         { label: '全部', value: 'ALL' }, { label: '未读', value: 'UNREAD' }, { label: '已读', value: 'READ' },
                     ]} onChange={(value) => { setStatus(value as typeof status); setPage(1); }} />
                     <Segmented<Period> aria-label="消息日期" value={period} options={periods}
-                        className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-3"
+                        className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-4"
                         onChange={(value) => { setPeriod(value); setPage(1); }} />
-                    {period === 'custom' && <DatePicker.RangePicker value={range} placeholder={['开始日期', '结束日期']}
-                        onChange={(dates) => {
-                            setRange(dates?.[0] && dates[1] ? [dates[0], dates[1]] : null);
-                            setPage(1);
-                        }} />}
                     <Button aria-label="刷新消息" icon={<ReloadOutlined />} onClick={refresh} disabled={blocked} />
                 </div>
             </div>
