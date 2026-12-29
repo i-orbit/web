@@ -147,15 +147,15 @@ export default function Tasks() {
         </div>;
     }
 
-    return <section className="orbit-page @container" aria-label="任务中心">
-        <div className="orbit-panel">
-            <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
+    return <section className="orbit-page orbit-panel gap-0! @container" aria-label="任务中心">
+        <div>
+            <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-3">
                 <h1 className="mr-auto text-base font-semibold text-slate-800">任务中心</h1>
                 <Input.Search allowClear placeholder="搜索标题或描述" maxLength={128} style={{ maxWidth: 260 }}
                     onSearch={value => { setKeyword(value.trim()); setPage(1); }} />
                 <Button aria-label="刷新任务" icon={<ReloadOutlined />} onClick={refresh} disabled={loading || busy} />
             </div>
-            <div className="flex flex-wrap items-center gap-3 p-4 sm:px-5">
+            <div className="flex flex-wrap items-center gap-3 p-3">
                 <Segmented<TaskStatus> aria-label="任务状态" value={status} options={statuses}
                     onChange={value => { setStatus(value); setPage(1); }} />
                 <Segmented<Priority | ''> aria-label="任务优先级" value={priority} options={priorityOptions}
@@ -168,7 +168,7 @@ export default function Tasks() {
         {loading ? <div className="p-12 text-center"><Spin /></div> : failed
             ? <Empty className="py-12" description="任务加载失败"><Button onClick={refresh}>重新加载</Button></Empty>
             : !rows.length ? <Empty className="py-12" description="暂无符合条件的任务" />
-            : <ul className="my-1 grid grid-cols-1 gap-2.5 @min-[440px]:grid-cols-2 @min-[660px]:grid-cols-3 @min-[880px]:grid-cols-4 @min-[1100px]:grid-cols-5">
+            : <ul className="grid grid-cols-1 gap-3 px-3 pb-3 @min-[440px]:grid-cols-2 @min-[660px]:grid-cols-3 @min-[880px]:grid-cols-4 @min-[1100px]:grid-cols-5">
                 {rows.map(task => {
                     const priority = priorities[task.priority];
                     const overdue = task.dueAt && dayjs(task.dueAt).valueOf() < now
@@ -199,10 +199,10 @@ export default function Tasks() {
                     </li>;
                 })}
             </ul>}
-        {!failed && total > 0 && <div className="orbit-panel">
-            <div className="mx-5 my-4"><Pagination align="end" responsive current={page} pageSize={size} total={total}
+        {!failed && total > 0 && <div className="border-t border-slate-100 p-3">
+            <Pagination align="end" responsive current={page} pageSize={size} total={total}
                 showSizeChanger pageSizeOptions={[10, 15, 20, 30, 50]} showTotal={count => `共 ${count} 项`}
-                onChange={(next, limit) => { setPage(limit === size ? next : 1); setSize(limit); }} /></div>
+                onChange={(next, limit) => { setPage(limit === size ? next : 1); setSize(limit); }} />
         </div>}
         {detail && <Modal open title={detail.title} description={detail.businessType} onClose={() => setDetail(undefined)}
             footer={actions(detail)}>
