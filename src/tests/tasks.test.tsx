@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import { dictionaryApi } from '@/services/dictionary';
+import type { DictionaryCategory } from '@/types/dictionary';
 import Tasks from '@/pages/tasks';
 import { tasksApi, type Task } from '@/services/tasks';
 
@@ -74,4 +76,18 @@ it('offers a claim before completing a shared assignment', async () => {
     fireEvent.click(await screen.findByText('领取并处理'));
     expect(change).toHaveBeenCalledWith('one', 'start');
     expect(screen.queryByText('标记完成')).toBeNull();
+});
+
+it('shows dictionary labels and filters by the stable code', async () => {
+    vi.spyOn(dictionaryApi, 'category').mockResolvedValue({
+        status: 1, items: [{ target: { code: 'TENANT', name: '租户', status: 1, tenantId: null } }],
+    } as DictionaryCategory);
+    renderTasks({ ...task, businessType: 'TENANT' });
+    expect(await screen.findByText('租户')).toBeTruthy();
+    expect(dictionaryApi.category).toHaveBeenCalledWith('BUSINESS_TYPE');
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '业务类型' }));
+    fireEvent.click(await screen.findByText('租户', { selector: '.ant-select-item-option-content' }));
+    await waitFor(() => expect(tasksApi.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ businessType: 'TENANT', pageNumber: 1 }),
+    ));
 });

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Button, Checkbox, Empty, Pagination, Segmented, Spin } from 'antd';
+import { Button, Checkbox, Empty, Pagination, Segmented, Select, Spin } from 'antd';
 import { MailOutlined, MailFilled, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useBusinessTypes } from '@/hooks/use-business-types';
 import Modal from '@/components/modal';
 import { inboxApi, INBOX_CHANGED, type InboxMessage, type ReadStatus } from '@/services/inbox';
 import { showRequestError } from '@/services/request';
@@ -10,6 +11,8 @@ import { formatDateTime } from '@/utils/format';
 
 /** Renders the signed-in user's system messages, reading controls and date filters. */
 export default function Inbox() {
+    const types = useBusinessTypes();
+    const [businessType, setBusinessType] = useState<string>();
     const [period, setPeriod] = useState<Period>('today');
     const [status, setStatus] = useState<ReadStatus | 'ALL'>('ALL');
     const [page, setPage] = useState(1);
@@ -29,7 +32,7 @@ export default function Inbox() {
         setFailed(false);
         setLoading(true);
         void inboxApi.list({
-            pageNumber: page, pageSize: size, readingStatuses: status === 'ALL' ? undefined : status,
+            pageNumber: page, pageSize: size, businessType, readingStatuses: status === 'ALL' ? undefined : status,
             ...dateBounds(period),
         }).then((result) => {
             if (!active) return;
@@ -46,7 +49,7 @@ export default function Inbox() {
             if (active) setLoading(false);
         });
         return () => { active = false; };
-    }, [page, size, period, status, revision]);
+    }, [page, size, period, status, businessType, revision]);
 
     /** Refreshes the filtered page and the independent unread badge. */
     function refresh() {
@@ -85,6 +88,9 @@ export default function Inbox() {
                     <Segmented aria-label="消息状态" value={status} options={[
                         { label: '全部', value: 'ALL' }, { label: '未读', value: 'UNREAD' }, { label: '已读', value: 'READ' },
                     ]} onChange={(value) => { setStatus(value as typeof status); setPage(1); }} />
+                    {types.options.length > 0 && <Select<string> aria-label="业务类型" allowClear
+                        className="w-36" placeholder="全部业务类型" value={businessType} options={types.options}
+                        onChange={value => { setBusinessType(value); setPage(1); }} />}
                     <Segmented<Period> aria-label="消息日期" value={period} options={periods}
                         className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-4"
                         onChange={(value) => { setPeriod(value); setPage(1); }} />
@@ -118,6 +124,7 @@ export default function Inbox() {
                                 <span className="min-w-0 flex-1">
                                     <span className="flex items-center gap-2">
                                         <span className={`truncate ${unread ? 'font-semibold text-slate-900' : 'text-slate-600'}`}>{item.title || '系统消息'}</span>
+                                        {item.businessType && <span className="shrink-0 text-xs text-slate-500">{types.label(item.businessType)}</span>}
                                         <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${unread ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500'}`}>{unread ? '未读' : '已读'}</span>
                                     </span>
                                     <span className="mt-1 block truncate text-sm text-slate-500">{item.content}</span>
@@ -141,7 +148,7 @@ export default function Inbox() {
                 </div>
             </div>}
         </div>
-        {detail && <Modal open title={detail.title || '系统消息'} description={formatDateTime(detail.createdAt)}
+        {detail && <Modal open title={detail.title || '系统消息'} description={[detail.businessType && types.label(detail.businessType), formatDateTime(detail.createdAt)].filter(Boolean).join(" · ")}
             onClose={() => setDetail(undefined)} footer={<>
                 <Button loading={busy} onClick={() => void mark([detail.id], detail.readStatus === 'READ' ? 'UNREAD' : 'READ')}>
                     {detail.readStatus === 'READ' ? '标为未读' : '标为已读'}

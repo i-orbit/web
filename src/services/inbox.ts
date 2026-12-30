@@ -6,6 +6,10 @@ export type ReadStatus = 'UNREAD' | 'READ';
 
 export interface InboxMessage {
     id: string;
+    source?: string;
+    businessType?: string;
+    businessId?: string;
+    messageType?: string;
     title: string;
     content: string;
     createdAt: string;
@@ -13,6 +17,7 @@ export interface InboxMessage {
 }
 
 interface InboxQuery {
+    businessType?: string;
     pageNumber: number;
     pageSize: number;
     readingStatuses?: ReadStatus;

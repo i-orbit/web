@@ -25,6 +25,7 @@ export interface Task {
 }
 
 export interface TaskQuery {
+    businessType?: string;
     pageNumber: number;
     pageSize: number;
     status: TaskStatus;

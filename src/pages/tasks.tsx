@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Empty, Input, Pagination, Segmented, Spin, Tag, message } from 'antd';
+import { Button, Empty, Input, Pagination, Segmented, Select, Spin, Tag, message } from 'antd';
 import { ArrowRightOutlined, ClockCircleOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useBusinessTypes } from '@/hooks/use-business-types';
 import Modal from '@/components/modal';
 import { tasksApi, TASKS_CHANGED, type Priority, type Task, type TaskStatus } from '@/services/tasks';
 import { showRequestError } from '@/services/request';
@@ -28,6 +29,8 @@ export default function Tasks() {
     const navigate = useNavigate();
     const [status, setStatus] = useState<TaskStatus>('PENDING');
     const [priority, setPriority] = useState<Priority | ''>('');
+    const types = useBusinessTypes();
+    const [businessType, setBusinessType] = useState<string>();
     const [period, setPeriod] = useState<Period>('today');
     const [keyword, setKeyword] = useState('');
     const [page, setPage] = useState(1);
@@ -59,7 +62,7 @@ export default function Tasks() {
         setLoading(true);
         setFailed(false);
         void tasksApi.list({
-            pageNumber: page, pageSize: size, status, keyword: keyword || undefined,
+            pageNumber: page, pageSize: size, businessType, status, keyword: keyword || undefined,
             priority: priority || undefined, ...dateBounds(period),
         }).then((result) => {
             if (!active) return;
@@ -80,7 +83,7 @@ export default function Tasks() {
             if (active) setLoading(false);
         });
         return () => { active = false; };
-    }, [status, priority, period, keyword, size, page, revision]);
+    }, [status, priority, period, keyword, size, page, businessType, revision]);
 
     /** Reloads the current page and the independent pending count. */
     function refresh() {
@@ -160,6 +163,9 @@ export default function Tasks() {
                     onChange={value => { setStatus(value); setPage(1); }} />
                 <Segmented<Priority | ''> aria-label="任务优先级" value={priority} options={priorityOptions}
                     onChange={value => { setPriority(value); setPage(1); }} />
+                {types.options.length > 0 && <Select<string> aria-label="业务类型" allowClear
+                    className="w-36" placeholder="全部业务类型" value={businessType} options={types.options}
+                    onChange={value => { setBusinessType(value); setPage(1); }} />}
                 <Segmented<Period> aria-label="创建日期" value={period} options={periods}
                     className="max-sm:w-full max-sm:[&_.ant-segmented-group]:grid! max-sm:[&_.ant-segmented-group]:grid-cols-4"
                     onChange={value => { setPeriod(value); setPage(1); }} />
@@ -181,7 +187,7 @@ export default function Tasks() {
                                 <span className={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${priority.color}`}>
                                     <span className="size-1.5 rounded-full bg-current" />{priority.label}
                                 </span>
-                                <span className="ml-auto truncate text-xs text-slate-500">{task.businessType}</span>
+                                <span className="ml-auto truncate text-xs text-slate-500">{types.label(task.businessType)}</span>
                             </span>
                             <span className="line-clamp-2 break-all text-sm font-semibold leading-5 text-slate-900 group-hover:text-blue-700">{task.title}</span>
                             <span className="line-clamp-2 min-h-9 break-all text-xs leading-[18px] text-slate-500">{task.description || '暂无描述'}</span>
@@ -204,7 +210,7 @@ export default function Tasks() {
                 showSizeChanger pageSizeOptions={[10, 15, 20, 30, 50]} showTotal={count => `共 ${count} 项`}
                 onChange={(next, limit) => { setPage(limit === size ? next : 1); setSize(limit); }} />
         </div>}
-        {detail && <Modal open title={detail.title} description={detail.businessType} onClose={() => setDetail(undefined)}
+        {detail && <Modal open title={detail.title} description={types.label(detail.businessType)} onClose={() => setDetail(undefined)}
             footer={actions(detail)}>
             <p className="mb-5 whitespace-pre-wrap break-all leading-7">{detail.description || '暂无描述'}</p>
             <div className="grid gap-2 break-all text-sm text-slate-500">
