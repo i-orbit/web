@@ -1,4 +1,4 @@
-import { coreClient } from '@/services/request';
+import { orchestratorClient } from '@/services/request';
 import type { AffectedResult, PageResult } from '@/types/common';
 
 export const TASKS_CHANGED = 'orbit:tasks-changed';
@@ -37,12 +37,12 @@ export interface TaskQuery {
 
 export const tasksApi = {
     /** Returns the current user's unfiltered pending count. */
-    count: () => coreClient.get<number>('/api/tasks/pending-count'),
+    count: () => orchestratorClient.get<number>('/api/tasks/pending-count'),
     /** Returns the assignments matching the supplied filters and page. */
-    list: (query: TaskQuery) => coreClient.get<PageResult<Task>>('/api/tasks', query),
+    list: (query: TaskQuery) => orchestratorClient.get<PageResult<Task>>('/api/tasks', query),
     /** Checks whether the caller still owns a claim for the specified task. */
-    ownsClaim: (id: string) => coreClient.get<boolean>(`/api/tasks/${encodeURIComponent(id)}/claimed-by-me`),
+    ownsClaim: (id: string) => orchestratorClient.get<boolean>(`/api/tasks/${encodeURIComponent(id)}/claimed-by-me`),
     /** Applies the requested action to one assignment and returns the affected count. */
     change: (id: string, action: 'start' | 'complete' | 'release') =>
-        coreClient.put<AffectedResult>(`/api/tasks/${encodeURIComponent(id)}/${action}`),
+        orchestratorClient.put<AffectedResult>(`/api/tasks/${encodeURIComponent(id)}/${action}`),
 };

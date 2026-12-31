@@ -36,6 +36,10 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_MESSAGE_PROXY_TARGET || gatewayTarget,
           changeOrigin: true,
         },
+        '/orchestrator': {
+          target: env.VITE_ORCHESTRATOR_PROXY_TARGET || gatewayTarget,
+          changeOrigin: true,
+        },
         '/core': {
           target: env.VITE_CORE_PROXY_TARGET || gatewayTarget,
           changeOrigin: true,
